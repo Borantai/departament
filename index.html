@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Реестр работ департамента</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: деловой, спокойный, как сводка для руководства
+   IDEA: доска контроля — плитки направлений, нажал и видишь этапы
+   PICTURE: шесть плиток с полосой этапов, ниже степпер по каждой работе
+   COLOUR and TYPE: белый, тёмная бирюза #0b5d63, красный для просрочки; Inter
+   LAYOUT: заголовок и итоги сверху, сетка плиток, список работ */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6eceb);--mut:light-dark(#5b6670,#93a3a6);--line:light-dark(#dfe4e6,#24302f);--card:light-dark(#f5f8f8,#131d1f);--teal:light-dark(#0b5d63,#4fb3ba);--tl:light-dark(#d7ecec,#16393b);--red:light-dark(#c1121f,#ff6b6b);--ok:light-dark(#2f7d32,#7bd17f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0}
+.mut{color:var(--mut)}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;cursor:pointer}
+button.pri{background:var(--teal);color:var(--bg);border-color:var(--teal);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tile:focus-visible,.work:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.kpi{background:var(--card);border-radius:12px;padding:10px 16px;min-width:120px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi.bad b{color:var(--red)}
+#note{font-size:14px;margin-top:10px}
+</style>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Реестр работ департамента</h1>
+      <div class="mut">Департамент эксплуатации зданий, сооружений и инфраструктуры. Нажмите на направление, чтобы увидеть этап каждой работы.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="outBtn" hidden>Выйти</button><button class="pri" id="addBtn" hidden>+ Новая работа</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div id="note" class="mut">Загрузка данных…</div>
+</header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.tile{background:var(--card);border:2px solid transparent;border-radius:14px;padding:16px;cursor:pointer;text-align:left;min-height:0;display:block;width:100%}
+.tile[aria-pressed=true]{border-color:var(--teal);background:var(--tl)}
+.tile h3{margin:0 0 4px;font-size:17px}
+.tile .n{font-size:14px;color:var(--mut)}
+.tile .n em{color:var(--red);font-style:normal;font-weight:600}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin-top:12px}
+.bar i{display:block;height:100%}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<style>
+.listhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select,.filters input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.work{border-top:1px solid var(--line);padding:16px 4px;cursor:pointer}
+.work:hover{background:var(--card)}
+.wtop{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+.wtop b{font-size:17px}
+.meta{font-size:14px;color:var(--mut)}
+.late{color:var(--red);font-weight:600;white-space:nowrap}
+.steps{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.step{flex:1 1 90px;font-size:12px;line-height:1.25;padding:6px 8px 0;border-top:5px solid var(--line);color:var(--mut)}
+.step.done{border-color:var(--teal);color:var(--ink)}
+.step.cur{border-color:var(--teal);color:var(--teal);font-weight:700}
+.step.cur.bad{border-color:var(--red);color:var(--red)}
+.empty{padding:28px;text-align:center;background:var(--card);border-radius:12px}
+</style>
+<section class="band" style="padding-top:8px">
+  <div class="listhead">
+    <h2 id="listTitle">Все работы</h2>
+    <div class="filters">
+      <select id="fState" aria-label="Фильтр"><option value="all">Все</option><option value="open">Незакрытые</option><option value="late">Просроченные</option><option value="done">Завершённые</option></select>
+      <input id="fText" type="search" placeholder="Поиск: объект, ответственный" aria-label="Поиск">
+    </div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:22px;display:grid;gap:12px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.dlg input,.dlg select,.dlg textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hist{list-style:none;margin:0;padding:0;font-size:14px}
+.hist li{border-left:3px solid var(--teal);padding:4px 0 8px 12px}
+.err{color:var(--red);font-size:14px}
+</style>
+<dialog id="dlg"><form class="dlg" id="frm"></form></dialog>
+
+<script>
+{
+const DIRS=[
+ {id:'ts',name:'Технические спецификации',st:['Разработка','Согласование со службами','Утверждено','Передано в закупки']},
+ {id:'kp',name:'Коммерческие предложения',st:['Запрос отправлен','КП получены','Сравнение','Выбран поставщик / в закупках']},
+ {id:'lifts',name:'Лифты и эскалаторы',st:['Новое','Передано подрядчику','В работе','Ожидает запчасть / согласование','Выполнено','Принято','Закрыто']},
+ {id:'estakada',name:'Очистка эстакады',st:['Запланировано','В работе','Выполнено','Принято']},
+ {id:'vnd',name:'Документация ВНД',st:['Разработка','Согласование','Утверждение (приказ)','Ознакомление персонала']},
+ {id:'di',name:'Должностные инструкции',st:['Разработка','Согласование (HR, юристы)','Утверждение','Ознакомление под подпись']}];
+const COLORS=['#9aa8ab','#6fa8c9','#3f8fa0','#e0a63a','#2f9a8f','#0b5d63','#2f7d32'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return d&&m?d+'.'+m+'.'+y:esc(s)};
+let works=[],key='',canWrite=false,sel=location.hash.slice(1)||'all';
+const dirOf=id=>DIRS.find(d=>d.id===id);
+const last=w=>{const d=dirOf(w.dir);return d?d.st.length-1:0};
+const isDone=w=>Number(w.stage)>=last(w);
+const isLate=w=>!isDone(w)&&w.due&&w.due<today();
+
+function renderKpis(){
+  const open=works.filter(w=>!isDone(w)).length,late=works.filter(isLate).length,done=works.length-open;
+  $('#kpis').innerHTML=`<div class="kpi"><b>${works.length}</b>всего работ</div><div class="kpi"><b>${open}</b>в процессе</div><div class="kpi bad"><b>${late}</b>просрочено</div><div class="kpi"><b>${done}</b>завершено</div>`;
+}
+function renderTiles(){
+  $('#tiles').innerHTML=DIRS.map(d=>{
+    const ws=works.filter(w=>w.dir===d.id),late=ws.filter(isLate).length;
+    const segs=d.st.map((s,i)=>{const c=ws.filter(w=>Number(w.stage)===i).length;return c?`<i title="${esc(s)}: ${c}" style="width:${c/ws.length*100}%;background:${COLORS[Math.round(i*(COLORS.length-1)/(d.st.length-1))]}"></i>`:''}).join('');
+    return `<button class="tile" data-dir="${d.id}" aria-pressed="${sel===d.id}"><h3>${esc(d.name)}</h3><div class="n">${ws.length} работ${late?` · <em>${late} просрочено</em>`:''}</div><div class="bar">${segs}</div></button>`}).join('');
+}
+function renderList(){
+  const d=dirOf(sel),f=$('#fState').value,q=$('#fText').value.trim().toLowerCase();
+  $('#listTitle').textContent=d?d.name:'Все работы';
+  let ws=works.filter(w=>!d||w.dir===d.id);
+  if(f==='open')ws=ws.filter(w=>!isDone(w));if(f==='late')ws=ws.filter(isLate);if(f==='done')ws=ws.filter(isDone);
+  if(q)ws=ws.filter(w=>[w.title,w.object,w.owner].join(' ').toLowerCase().includes(q));
+  ws.sort((a,b)=>(isLate(b)-isLate(a))||(isDone(a)-isDone(b))||String(a.due||'9').localeCompare(String(b.due||'9')));
+  if(!ws.length){$('#list').innerHTML=`<div class="empty mut">${works.length?'По этому фильтру работ нет.':'Работ пока нет.'+(canWrite?' Нажмите «+ Новая работа».':'')}</div>`;return}
+  $('#list').innerHTML=ws.map(w=>{const dd=dirOf(w.dir);if(!dd)return'';const s=Number(w.stage)||0,late=isLate(w);
+    return `<div class="work" tabindex="0" data-id="${esc(w.id)}"><div class="wtop"><b>${esc(w.title)}</b><span class="meta">${d?'':esc(dd.name)+' · '}${w.due?(late?`<span class="late">просрочено, срок ${fmt(w.due)}</span>`:'срок '+fmt(w.due)):''}</span></div>
+    <div class="meta">${esc(w.object)}${w.owner?' · отв.: '+esc(w.owner):''}</div>
+    <div class="steps">${dd.st.map((t,i)=>`<div class="step ${i<s?'done':''} ${i===s?'cur'+(late?' bad':''):''}">${esc(t)}</div>`).join('')}</div></div>`}).join('');
+}
+function render(){renderKpis();renderTiles();renderList()}
+
+function openWork(id){
+  const w=works.find(x=>x.id===id);if(!w)return;const d=dirOf(w.dir);if(!d)return;
+  const hist=(Array.isArray(w.history)?w.history:[]).slice().reverse().map(h=>`<li><b>${esc(h.date)}</b> — ${esc(d.st[h.stage]??'')}${h.by?' · '+esc(h.by):''}${h.note?'<br>'+esc(h.note):''}</li>`).join('')||'<li class="mut">История пуста</li>';
+  $('#frm').innerHTML=`<h2>${esc(w.title)}</h2><div class="meta">${esc(d.name)} · ${esc(w.object)}${w.owner?' · отв.: '+esc(w.owner):''}${w.due?' · срок '+fmt(w.due):''}</div>
+  ${w.desc?`<div>${esc(w.desc)}</div>`:''}
+  ${canWrite?`<div class="row"><label>Новый этап<select name="stage">${d.st.map((t,i)=>`<option value="${i}" ${i===Number(w.stage)?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Кто обновляет<input name="by" autocomplete="name"></label></div><label>Комментарий<textarea name="note" rows="2"></textarea></label>`:''}
+  <div><b>История</b><ul class="hist">${hist}</ul></div><div class="err" id="err"></div>
+  <div class="acts">${canWrite?'<button type="button" data-act="del">Удалить</button>':''}<button type="button" data-act="close">Закрыть</button>${canWrite?'<button class="pri" value="save">Сохранить</button>':''}</div>`;
+  $('#frm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),stage=Number(fd.get('stage')),note=fd.get('note').trim(),by=fd.get('by').trim();
+    if(stage===Number(w.stage)&&!note){$('#dlg').close();return}
+    try{try{localStorage.setItem('by',by)}catch{}
+      await api({action:'update',id:w.id,stage,by,note});$('#dlg').close()}catch(x){fail(x)}};
+  try{const b=localStorage.getItem('by');if(b&&$('#frm [name=by]'))$('#frm [name=by]').value=b}catch{}
+  bindBtns(w);$('#dlg').showModal();
+}
+function bindBtns(w){$('#frm').querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+  if(b.dataset.act==='close')return $('#dlg').close();
+  if(b.dataset.act==='del'){if(b.dataset.sure){try{await api({action:'delete',id:w.id});$('#dlg').close()}catch(x){fail(x)}}else{b.dataset.sure=1;b.textContent='Точно удалить?'}}})}
+function fail(x){const m=x&&x.message;$('#err').textContent=
+  m==='auth'?'Нет прав на изменение: войдите с паролем сотрудника.':
+  m==='notfound'?'Эту работу уже удалил другой сотрудник. Список обновлён.':
+  m==='busy'?'Сейчас сохраняют сразу несколько человек. Подождите пару секунд и нажмите ещё раз.':
+  m==='storage'?'Хранилище временно недоступно, данные не изменены. Попробуйте через минуту.':
+  'Не удалось сохранить, проверьте интернет и попробуйте ещё раз.'}
+
+function openNew(){
+  const d0=dirOf(sel)||DIRS[0];
+  $('#frm').innerHTML=`<h2>Новая работа</h2>
+  <label>Направление<select name="dir">${DIRS.map(d=>`<option value="${d.id}" ${d.id===d0.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
+  <label>Название работы<input name="title" required></label>
+  <div class="row"><label>Объект<input name="object" placeholder="Станция, депо, участок эстакады"></label><label>Ответственный<input name="owner"></label></div>
+  <div class="row"><label>Срок<input name="due" type="date"></label><label>Кто вносит<input name="by"></label></div>
+  <label>Описание<textarea name="desc" rows="3"></textarea></label><div class="err" id="err"></div>
+  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Добавить</button></div>`;
+  try{const b=localStorage.getItem('by');if(b)$('#frm [name=by]').value=b}catch{}
+  const nid=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  $('#frm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),g=k=>String(fd.get(k)||'').trim();
+    try{try{localStorage.setItem('by',g('by'))}catch{}await api({action:'add',id:nid,dir:g('dir'),title:g('title'),object:g('object'),owner:g('owner'),due:g('due'),desc:g('desc'),by:g('by')});$('#dlg').close()}catch(x){fail(x)}};
+  bindBtns({});$('#dlg').showModal();
+}
+
+$('#tiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;sel=sel===t.dataset.dir?'all':t.dataset.dir;location.hash=sel==='all'?'':sel;render()};
+$('#list').onclick=e=>{const w=e.target.closest('.work');if(w)openWork(w.dataset.id)};
+$('#list').onkeydown=e=>{const w=e.target.closest('.work');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWork(w.dataset.id)}};
+$('#fState').onchange=renderList;$('#fText').oninput=renderList;$('#addBtn').onclick=openNew;
+addEventListener('hashchange',()=>{sel=location.hash.slice(1)||'all';render()});
+render();
+
+async function load(){
+  const r=await fetch('/api/works',{headers:{'x-key':key},cache:'no-store'});
+  if(r.status===401)throw new Error('auth');
+  if(r.status===503)throw new Error('storage');
+  if(!r.ok)throw new Error('net');
+  const d=await r.json();works=d.works||[];canWrite=d.role==='edit';
+  // Сохранённый пароль больше не подходит (его сменили) — забываем его.
+  if(key&&!d.keyOk){key='';try{localStorage.removeItem('key')}catch{}}
+  // Кнопка входа не нужна, только если пароли не заданы вовсе (без пароля уже можно менять).
+  $('#addBtn').hidden=!canWrite;$('#outBtn').hidden=canWrite&&!key;$('#outBtn').textContent=key?'Выйти':'Вход для сотрудников';
+  $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(canWrite?' · режим сотрудника':' · режим просмотра');
+  render();
+  return d;
+}
+async function api(body){
+  const r=await fetch('/api/works',{method:'POST',headers:{'content-type':'application/json','x-key':key},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(Array.isArray(d.works)){works=d.works;render()}
+  if(r.status===401)throw new Error('auth');
+  if(r.status===404)throw new Error('notfound');
+  if(r.status===409)throw new Error('busy');
+  if(r.status===503)throw new Error('storage');
+  if(!r.ok)throw new Error('net');
+}
+function login(msg){
+  $('#frm').innerHTML=`<h2>Вход в реестр</h2><div class="mut">Введите пароль, который вам выдали.</div>
+  <label>Пароль<input name="k" type="password" autocomplete="current-password" required></label><div class="err" id="err">${esc(msg||'')}</div>
+  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Войти</button></div>`;
+  bindBtns({});
+  $('#frm').onsubmit=async e=>{e.preventDefault();key=new FormData(e.target).get('k').trim();
+    // Подходит и пароль сотрудника, и пароль только на просмотр.
+    try{const d=await load();if(!d.keyOk){$('#err').textContent='Неверный пароль.';return}try{localStorage.setItem('key',key)}catch{}$('#dlg').close()}catch(x){key='';$('#err').textContent=x.message==='auth'?'Неверный пароль.':'Нет связи с сервером.'}};
+  $('#dlg').showModal();
+}
+$('#outBtn').onclick=()=>{if(!key)return login();try{localStorage.removeItem('key')}catch{}key='';load().catch(()=>login())};
+(async()=>{
+  try{key=localStorage.getItem('key')||''}catch{}
+  try{await load()}catch(x){if(x.message==='auth')login();else $('#note').textContent='Нет связи с сервером. Попробуйте обновить страницу.'}
+  // Автообновление для всех, пока вкладка открыта и не открыто окно.
+  setInterval(()=>{if(!$('#dlg').open&&document.visibilityState==='visible')load().catch(()=>{})},30000);
+})();
+}
+</script>
+</body>
+</html>
