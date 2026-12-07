@@ -74,6 +74,7 @@ export async function mutate(path, def, fn) {
     try {
       await writeJSON(path, cur.data, cur.etag);
       if (path === WORKS || path === USERS) backup(path, cur.data);
+      await ping(path.split('/').pop().replace('.json', ''));
       return cur.data;
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError || !cur.etag) {
@@ -192,5 +193,49 @@ export async function logEvent(e) {
     });
   } catch (x) {
     console.error('audit', x);
+  }
+}
+
+// Мгновенные обновления через Ably (ключ ABLY_API_KEY в настройках Vercel).
+// В канал уходит только название изменённого раздела, без данных: браузеры сами
+// перечитывают их через наш API с проверкой входа. Нет ключа — работает опрос раз в 30 с.
+const ABLY = process.env.ABLY_API_KEY || '';
+const LIVE_CH = 'reestr-live';
+const ablyAuth = () => 'Basic ' + Buffer.from(ABLY).toString('base64');
+
+export async function ping(kind) {
+  if (!ABLY) return;
+  try {
+    await fetch(`https://rest.ably.io/channels/${LIVE_CH}/messages`, {
+      method: 'POST',
+      headers: { authorization: ablyAuth(), 'content-type': 'application/json' },
+      body: JSON.stringify({ name: kind, data: '1' }),
+      signal: AbortSignal.timeout(1500),
+    });
+  } catch (e) {
+    console.error('ably ping', e?.message);
+  }
+}
+
+// Временный токен для браузера: только подписка на канал, живёт час.
+export async function liveToken(me) {
+  if (!ABLY) return { token: null };
+  const keyName = ABLY.split(':')[0];
+  try {
+    const r = await fetch(`https://rest.ably.io/keys/${encodeURIComponent(keyName)}/requestToken`, {
+      method: 'POST',
+      headers: { authorization: ablyAuth(), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        keyName, timestamp: Date.now(), ttl: 3600e3, clientId: me.id,
+        capability: JSON.stringify({ [LIVE_CH]: ['subscribe'] }),
+      }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) { console.error('ably token', r.status, await r.text()); return { token: null }; }
+    const d = await r.json();
+    return { token: d.token, expires: d.expires, ch: LIVE_CH };
+  } catch (e) {
+    console.error('ably token', e?.message);
+    return { token: null };
   }
 }

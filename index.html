@@ -442,7 +442,7 @@ let toastT;function toast(t){let el=$('.toast');if(!el){el=document.createElemen
 
 /* ---------- вход и регистрация ---------- */
 function showAuth(msg){
-  $('#app').hidden=true;$('#authpage').hidden=false;if($('#dlg').open)$('#dlg').close();
+  liveStop();$('#app').hidden=true;$('#authpage').hidden=false;if($('#dlg').open)$('#dlg').close();
   setTab('in');if(msg)$('#eIn').textContent=msg;
 }
 function setTab(t){$('#tabIn').setAttribute('aria-selected',t==='in');$('#tabUp').setAttribute('aria-selected',t==='up');$('#fIn').hidden=t!=='in';$('#fUp').hidden=t!=='up';$('#eIn').textContent='';$('#eUp').textContent=''}
@@ -462,8 +462,25 @@ $('#fUp').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g
 async function enter(d){
   S.me=d.me;S.unread=d.unread||0;
   $('#authpage').hidden=true;$('#app').hidden=false;
-  await loadAll();route();
+  await loadAll();route();live();
 }
+
+/* ---------- мгновенные обновления (Ably) ---------- */
+// Сервер после каждого сохранения шлёт в Ably короткий сигнал «что-то изменилось» (без данных),
+// браузеры всех вошедших сразу перечитывают данные. Без ключа Ably остаётся опрос раз в 30 с.
+const LV={es:null,t:0,retry:0,on:false};
+async function live(){
+  if(!S.me||LV.es)return;
+  let d;try{d=await call('/api/auth?live',{quiet:true})}catch{return}
+  if(!d||!d.token||!S.me||LV.es)return;
+  const es=new EventSource('https://realtime.ably.io/sse?v=1.2&channels='+encodeURIComponent(d.ch)+'&accessToken='+encodeURIComponent(d.token));
+  LV.es=es;
+  es.onopen=()=>{LV.retry=0;LV.on=true};
+  es.onmessage=()=>{clearTimeout(LV.t);LV.t=setTimeout(refresh,250)};
+  es.onerror=()=>{if(LV.es!==es)return;es.close();LV.es=null;LV.on=false;setTimeout(live,Math.min(30000,1000*2**LV.retry++))};
+  setTimeout(()=>{if(LV.es===es){es.close();LV.es=null;LV.on=false;live()}},Math.max(60e3,(d.expires||0)-Date.now()-120e3)); // новый токен до истечения
+}
+function liveStop(){if(LV.es){LV.es.close();LV.es=null}LV.on=false}
 
 /* ---------- данные ---------- */
 async function loadAll(){
@@ -471,10 +488,12 @@ async function loadAll(){
   if(!S.stations)call('/api/stations',{quiet:true}).then(d=>{S.stations=d;if(S.route==='home')renderStLine()}).catch(()=>{});
   S.users=u.users||[];S.audit=u.audit||[];S.notifs=n.notifs||[];S.unread=n.unread||0;
   const meNow=S.users.find(x=>x.id===S.me.id);if(meNow)S.me={...S.me,...meNow};
-  $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(LV.on?' · изменения приходят сразу':'');
 }
 async function refresh(){
-  if(!S.me||$('#dlg').open||document.visibilityState!=='visible')return;
+  if(!S.me)return;
+  if($('#dlg').open||document.visibilityState!=='visible'){S.stale=1;return} // обновим, когда закроют окно / вернутся на вкладку
+  S.stale=0;
   try{await loadAll();renderChrome();partial()}catch{}
 }
 
@@ -783,7 +802,7 @@ function vProfile(){
    <label class="f">Повторите новый<input name="n2" type="password" autocomplete="new-password" required minlength="8"></label>
    <div class="err" id="pwE"></div><div class="acts"><button class="pri">Сменить пароль</button></div></form>
   </div></section>`;
-  $('#logout').onclick=async()=>{try{await post('/api/auth',{action:'logout'},{quiet:true})}catch{}S.me=null;showAuth()};
+  $('#logout').onclick=async()=>{try{await post('/api/auth',{action:'logout'},{quiet:true})}catch{}S.me=null;liveStop();showAuth()};
   $('#pf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
     try{const d=await post('/api/auth',{action:'profile',name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone')});S.me={...S.me,...d.me};renderChrome();toast('Данные сохранены');vProfile()}catch(x){$('#pfE').textContent=errText(x)}};
   $('#pw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
@@ -898,6 +917,7 @@ function openEdit(w){
   setInterval(refresh,30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
   window.addEventListener('focus',refresh);
+  $('#dlg').addEventListener('close',()=>{if(S.stale)setTimeout(refresh,50)});
 })();
 }
 </script>
