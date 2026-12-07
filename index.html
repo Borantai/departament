@@ -4,191 +4,177 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Реестр работ департамента</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e2a47'/%3E%3Ctext x='32' y='36' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='22' fill='%23fff'%3ECTS%3C/text%3E%3Cpath d='M12 47h40' stroke='%2300a0a8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='47' r='4' fill='%2300a0a8'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Crect x='6' y='22' width='52' height='20' rx='5' fill='%23BDD63F'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='17' fill='%23fff'%3ECTS%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Didact+Gothic&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Идея: диспетчерская доска CTS. Этапы каждой работы нарисованы как линия со станциями:
-   пройденные станции закрашены, текущая подсвечена, просрочка красная.
-   Цвета: тёмно-синий #0e2a47 (шапка), бирюза #00a0a8 (движение), янтарь (скоро срок), красный (просрочено).
-   Шрифт: Golos Text. */
+/* Стиль — по мотивам презентаций CTS, без копирования: белый лист и воздух,
+   заголовки стально-синим (#3A81AD) геометрическим шрифтом (Didact Gothic ≈ Century Gothic),
+   текст Inter, фирменный салатовый CTS (#BDD63F) — только как знак «завершено».
+   Этапы работы — линия со станциями. */
 :root{
-  color-scheme:light dark;
-  --navy:#0e2a47;--navy2:#173c63;
-  --bg:light-dark(#eef2f6,#0a131d);
-  --card:light-dark(#ffffff,#111d2a);
-  --card2:light-dark(#f6f8fb,#0e1824);
-  --ink:light-dark(#122033,#e3eaf2);
-  --mut:light-dark(#5d6b7c,#93a2b3);
-  --line:light-dark(#d9e0e8,#24344a);
-  --acc:light-dark(#00838b,#3cc4cc);
-  --acc-soft:light-dark(#dff3f4,#123a40);
-  --amber:light-dark(#b26a00,#f0b44c);
-  --amber-soft:light-dark(#fff2d9,#3a2c10);
-  --red:light-dark(#c62828,#ff7070);
-  --red-soft:light-dark(#fde6e6,#3d1a1d);
-  --ok:light-dark(#2e7d32,#7fd483);
-  --ok-soft:light-dark(#e3f3e4,#16331a);
-  --r:14px;
+  color-scheme:light;
+  --blue:#3a81ad;--blue-d:#2c6a91;--blue-soft:#eaf3f9;
+  --lime:#bdd63f;--lime-d:#5f7010;--lime-soft:#f2f8db;
+  --ink:#1f1f1f;--mut:#69737d;--line:#e2e8ee;--line2:#d0d9e1;
+  --bg:#ffffff;--paper:#f6f8fa;
+  --red:#c8322f;--red-soft:#fceaea;--amber:#a86400;--amber-soft:#fff3dc;
+  --r:12px;
+  --hf:"Didact Gothic","Century Gothic",system-ui,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
-h1,h2,h3{line-height:1.15;margin:0}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:400;font-family:var(--hf)}
 .mut{color:var(--mut)}
 .small{font-size:13px}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:500}
-button:hover{border-color:var(--acc)}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-button.pri:hover{filter:brightness(1.08)}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:8px;border:1px solid var(--line2);background:#fff;color:var(--ink);padding:0 16px;cursor:pointer;font-weight:500}
+button:hover{border-color:var(--blue);color:var(--blue-d)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.pri:hover{background:var(--blue-d);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- шапка ---------- */
-.hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
-.hero::after{ /* линия со станциями — мотив транспорта, без картинок */
-  content:"";position:absolute;left:0;right:0;bottom:34px;height:3px;
-  background:linear-gradient(90deg,transparent,rgba(0,160,168,.55) 15%,rgba(0,160,168,.55) 85%,transparent);pointer-events:none}
-.hero .wrap{position:relative;z-index:1;padding-block:22px 64px}
-.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
-.brand{display:flex;gap:14px;align-items:center}
-.brand svg{flex:none;display:block}
-.dept{font-size:14px;line-height:1.3;color:#c5d3e2;max-width:340px}
-.dept b{display:block;color:#fff;font-size:15px;font-weight:600}
+.top{border-bottom:1px solid var(--line)}
+.topbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{display:block;height:56px;width:auto}@media (max-width:640px){.logo{height:44px}.brand .dept{display:none}}
+.brand .dept{font-size:13px;line-height:1.3;color:var(--mut);border-left:1px solid var(--line2);padding-left:16px;max-width:260px}
 .hacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.hero button{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
-.hero button:hover{border-color:#fff}
-.hero button.pri{background:#00a0a8;border-color:#00a0a8}
 .me{display:inline-flex;align-items:center;gap:10px;padding:0 14px 0 6px}
-.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#00a0a8;color:#fff;font-weight:700;font-size:13px;letter-spacing:.02em;flex:none}
-.av.noone{background:rgba(255,255,255,.18)}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:600;font-size:13px;letter-spacing:.02em;flex:none}
+.av.noone{background:var(--line);color:var(--mut)}
 .av.big{width:56px;height:56px;font-size:20px}
-.title{margin-top:30px;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-end;justify-content:space-between}
-h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;letter-spacing:-.02em}
-.sub{color:#c5d3e2;margin-top:6px}
-.kpis{display:flex;flex-wrap:wrap;gap:8px}
-.kpi{min-width:112px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#c5d3e2;text-align:left;cursor:pointer;min-height:0}
-.kpi b{display:block;font-size:28px;line-height:1.1;color:#fff;font-weight:700}
-.kpi.bad b{color:#ff8a8a}
-.kpi[aria-pressed=true]{background:rgba(0,160,168,.25);border-color:#00a0a8}
-#note{font-size:13px;color:#9fb3c8;margin-top:12px}
+.intro{padding-block:44px 34px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:end}
+.intro::before{content:"";grid-column:1/-1;width:56px;height:5px;border-radius:3px;background:var(--lime);margin-bottom:-6px}
+h1{font-size:clamp(34px,5vw,56px);color:var(--blue);letter-spacing:-.01em}
+.sub{margin-top:10px;font-size:17px;color:var(--ink)}
+#note{font-size:13px;color:var(--mut);margin-top:10px}
+.kpis{display:flex;flex-wrap:wrap}
+.kpi{min-height:0;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;padding:2px 22px 4px;text-align:left;font-size:13px;color:var(--mut);font-weight:400}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi b{display:block;font-family:var(--hf);font-weight:400;font-size:42px;line-height:1.05;color:var(--blue)}
+.kpi.bad b{color:var(--red)}
+.kpi:hover{color:var(--ink)}
+.kpi[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lime)}
+@media (max-width:760px){.intro{grid-template-columns:1fr}.kpis{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}.kpi{padding-inline:16px}.kpi:nth-child(odd){border-left:0;padding-left:0}.kpi b{font-size:34px}}
 
 /* ---------- направления ---------- */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:-34px;position:relative;z-index:2}
-.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:14px 16px 16px;min-height:0;border-radius:var(--r);background:var(--card);border:2px solid transparent;box-shadow:0 1px 2px rgba(14,42,71,.08),0 6px 18px rgba(14,42,71,.06)}
-.tile:hover{border-color:var(--line)}
-.tile[aria-pressed=true]{border-color:var(--acc)}
-.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);margin-bottom:8px}
-.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tile h3{font-size:15px;font-weight:600}
-.tile .n{font-size:13px;color:var(--mut)}
+.band{background:var(--paper);border-block:1px solid var(--line)}
+.band .wrap{padding-block:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:16px 16px 16px;min-height:0;border-radius:var(--r);background:#fff;border:1px solid var(--line);position:relative;overflow:hidden}
+.tile:hover{border-color:var(--line2)}
+.tile[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.tile[aria-pressed=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--lime)}
+.ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--blue);color:var(--blue);margin-bottom:10px}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile h3{font-size:16px;color:var(--ink)}
+.tile .n{font-size:13px;color:var(--mut);margin-bottom:12px}
 .tile .n em{color:var(--red);font-style:normal;font-weight:600}
-.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:auto;flex:none}.tile .n{margin-bottom:12px}
+.bar{display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:auto;flex:none}
 .bar i{display:block;height:100%}
 
 /* ---------- список работ ---------- */
-.listhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:34px 0 14px}
-.listhead h2{font-size:22px;font-weight:700}
+.listhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:36px 0 16px}
+.listhead h2{font-size:30px;color:var(--blue)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;min-width:min(100%,480px);justify-content:flex-end}
-.filters select,.filters input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink)}
+.filters select,.filters input{min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:0 12px;background:#fff;color:var(--ink)}
 .filters input{flex:1 1 220px;max-width:320px}
-#list{display:grid;gap:10px;padding-bottom:20px}
-.work{background:var(--card);border-radius:var(--r);padding:16px 18px 14px;cursor:pointer;border-left:4px solid var(--acc);box-shadow:0 1px 2px rgba(14,42,71,.06)}
-.work:hover{box-shadow:0 2px 4px rgba(14,42,71,.08),0 8px 22px rgba(14,42,71,.08)}
-.work.is-late{border-left-color:var(--red)}
-.work.is-done{border-left-color:var(--ok)}
+#list{display:grid;gap:12px;padding-bottom:24px}
+.work{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px 16px;cursor:pointer;position:relative}
+.work::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:4px;border-radius:0 3px 3px 0;background:var(--blue)}
+.work:hover{border-color:var(--line2);box-shadow:0 6px 20px rgba(31,31,31,.06)}
+.work.is-late::before{background:var(--red)}
+.work.is-done::before{background:var(--lime)}
 .wtop{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:flex-start}
-.wdir{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.wdir{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
 .wdir svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.wt{font-size:17px;font-weight:600}
+.wt{font-size:18px;font-weight:600}
 .meta{font-size:14px;color:var(--mut)}
-.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--card2);color:var(--mut);white-space:nowrap;border:1px solid var(--line)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#fff;color:var(--mut);white-space:nowrap;border:1px solid var(--line2)}
 .pill.bad{background:var(--red-soft);color:var(--red);border-color:transparent}
 .pill.warn{background:var(--amber-soft);color:var(--amber);border-color:transparent}
-.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
-.pill.mine{background:var(--acc-soft);color:var(--acc);border-color:transparent}
+.pill.ok{background:var(--lime-soft);color:var(--lime-d);border-color:transparent}
+.pill.mine{background:var(--blue-soft);color:var(--blue-d);border-color:transparent}
 
 /* этапы — линия со станциями */
-.line{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr)}
+.line{--c:var(--blue);list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr)}
 .line li{position:relative;padding:22px 3px 0;font-size:12px;line-height:1.25;color:var(--mut);text-align:center}
 .line li::before{content:"";position:absolute;top:6px;left:0;right:0;height:3px;background:var(--line)}
 .line li:first-child::before{left:50%}
 .line li:last-child::before{right:50%}
-.line li::after{content:"";position:absolute;top:0;left:50%;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:var(--card);border:3px solid var(--line)}
-.line li.done::before{background:var(--acc)}
-.line li.done::after{background:var(--acc);border-color:var(--acc)}
-.line li.cur::before{background:linear-gradient(90deg,var(--acc) 50%,var(--line) 50%)}
+.line li::after{content:"";position:absolute;top:0;left:50%;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#fff;border:3px solid var(--line2)}
+.line li.done::before{background:var(--c)}
+.line li.done::after{background:var(--c);border-color:var(--c)}
+.line li.cur::before{background:linear-gradient(90deg,var(--c) 50%,var(--line) 50%)}
 .line li.cur:first-child::before{background:var(--line)}
-.line li.cur::after{border-color:var(--acc);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 22%,transparent)}
+.line li.cur::after{border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 20%,transparent)}
 .line li.cur{color:var(--ink);font-weight:600}
 .line li.cur.bad{color:var(--red)}
-.line li.cur.bad::after{border-color:var(--red);box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 22%,transparent)}
-.line.fin{--acc:var(--ok)}
-.line.fin li.cur::after{background:var(--ok)}
+.line li.cur.bad::after{border-color:var(--red);box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 20%,transparent)}
+.line.fin{--c:var(--lime)}
+.line.fin li.cur::after{background:var(--lime)}
+.line.fin li.cur{color:var(--lime-d)}
 .curtxt{display:none;font-size:13px;margin-top:8px}
 @media (max-width:640px){.line li span{display:none}.line li{padding-top:16px}.curtxt{display:block}}
-.empty{padding:32px;text-align:center;background:var(--card);border-radius:var(--r);border:1px dashed var(--line)}
+.empty{padding:36px;text-align:center;background:var(--paper);border-radius:var(--r);border:1px dashed var(--line2)}
 
-footer{border-top:1px solid var(--line);margin-top:24px}
-footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;font-size:13px;color:var(--mut)}
+footer{border-top:1px solid var(--line);margin-top:28px}
+footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+footer img{height:26px;width:auto;display:block}
 
 /* ---------- окна ---------- */
-dialog{border:0;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(8,20,34,.55)}
-.dlg{padding:24px;display:grid;gap:14px}
-.dlg h2{font-size:22px}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:90vh;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,40,60,.25)}
+dialog::backdrop{background:rgba(20,40,60,.45)}
+.dlg{padding:26px;display:grid;gap:14px}
+.dlg h2{font-size:26px;color:var(--blue)}
 .dlg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
-.dlg input,.dlg select,.dlg textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card2);color:var(--ink)}
+.dlg input,.dlg select,.dlg textarea{min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;background:#fff;color:var(--ink)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .hist{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
-.hist li{border-left:3px solid var(--acc);padding:4px 0 10px 12px}
+.hist li{border-left:2px solid var(--blue);padding:4px 0 10px 12px}
 .err{color:var(--red);font-size:14px}
 .phead{display:flex;gap:14px;align-items:center}
 .pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pstats div{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mut)}
-.pstats b{display:block;font-size:24px;color:var(--ink)}
+.pstats div{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}
+.pstats b{display:block;font-family:var(--hf);font-weight:400;font-size:30px;color:var(--blue)}
 .pstats .bad b{color:var(--red)}
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <div class="wrap">
-    <div class="topbar">
-      <div class="brand">
-        <svg width="52" height="52" viewBox="0 0 64 64" role="img" aria-label="CTS">
-          <rect width="64" height="64" rx="14" fill="#fff"/>
-          <text x="32" y="36" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-weight="800" font-size="22" fill="#0e2a47" letter-spacing="-.5">CTS</text>
-          <path d="M12 47h40" stroke="#00a0a8" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="18" cy="47" r="3.6" fill="#fff" stroke="#00a0a8" stroke-width="2.5"/>
-          <circle cx="32" cy="47" r="4" fill="#00a0a8"/>
-          <circle cx="46" cy="47" r="3.6" fill="#fff" stroke="#00a0a8" stroke-width="2.5"/>
-        </svg>
-        <div class="dept"><b>Департамент эксплуатации</b>зданий, сооружений и инфраструктуры</div>
-      </div>
-      <div class="hacts">
-        <button id="outBtn" hidden>Выйти</button>
-        <button id="meBtn" class="me" aria-label="Мой профиль"></button>
-        <button class="pri" id="addBtn" hidden>+ Новая работа</button>
-      </div>
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand">
+      <img class="logo" src="cts-logo.png" alt="CTS — City Transportation Systems" width="347" height="138">
+      <div class="dept">Департамент эксплуатации зданий, сооружений и инфраструктуры</div>
     </div>
-    <div class="title">
-      <div>
-        <h1>Реестр работ</h1>
-        <div class="sub">Где сейчас каждая работа департамента: по направлениям и этапам</div>
-      </div>
-      <div class="kpis" id="kpis"></div>
+    <div class="hacts">
+      <button id="outBtn" hidden>Выйти</button>
+      <button id="meBtn" class="me" aria-label="Мой профиль"></button>
+      <button class="pri" id="addBtn" hidden>+ Новая работа</button>
     </div>
-    <div id="note">Загрузка данных…</div>
   </div>
 </header>
 
+<section class="wrap intro">
+  <div>
+    <h1>Реестр работ</h1>
+    <div class="sub">Где сейчас каждая работа департамента: по направлениям и этапам</div>
+    <div id="note">Загрузка данных…</div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section class="band"><div class="wrap"><div class="tiles" id="tiles"></div></div></section>
+
 <main class="wrap">
-  <div class="tiles" id="tiles"></div>
   <div class="listhead">
     <h2 id="listTitle">Все работы</h2>
     <div class="filters">
@@ -202,7 +188,7 @@ dialog::backdrop{background:rgba(8,20,34,.55)}
   <div id="list"></div>
 </main>
 
-<footer><div class="wrap"><span>CTS · Департамент эксплуатации зданий, сооружений и инфраструктуры</span><span>Данные обновляются автоматически каждые 30 секунд</span></div></footer>
+<footer><div class="wrap"><img src="cts-logo.png" alt="CTS" width="347" height="138"><span>Департамент эксплуатации зданий, сооружений и инфраструктуры · данные обновляются каждые 30 секунд</span></div></footer>
 
 <dialog id="dlg"><form class="dlg" id="frm"></form></dialog>
 <datalist id="owners"></datalist>
@@ -224,7 +210,7 @@ const ICONS={
  vnd:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10.5h6"/>',
  di:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/>'};
 const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]||''}</svg>`;
-const COLORS=['#a9b6c4','#7fb2d6','#3f93b0','#e0a63a','#1aa3a0','#00838b','#2e7d32'];
+const COLORS=['#c9d3dc','#9cc0d8','#6aa3c6','#e0a63a','#3a81ad','#2c6a91','#bdd63f'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
