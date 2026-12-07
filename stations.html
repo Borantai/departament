@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Станции Tarlan Astana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Светлая палитра CTS: синий, голубой (вагоны ЛРТ), светло-серый (эстакада), янтарный, жёлтая линия безопасности */
+:root{
+  color-scheme:light;
+  --navy:#1C2A44;--navy-2:#E8F0FC;--lime:#4FB3E8;--lime-ink:#FFFFFF;--orange:#F2A93B;--safety:#F2B705;--blue:#0757D5;
+  --bg:#F4F7FB;--panel:#FFFFFF;--ink:#1C2A44;--muted:#5F6B80;--line:#DEE3E9;--soft:#F1F5FB;
+  --sel:#0757D5;--sel-soft:#E6EFFD;
+  --st-open:#E5484D;--st-work:#F2A93B;--st-done:#9AA0A6;
+  --r-public:#F1F6FD;--r-service:#F3F5F8;--r-tech:#F5F1EA;--r-platform:#E4EEFB;--r-small:#CFE2F7;--r-track:#D3D8DF;
+  --r-wc:#F1EDF7;--r-vert:#FFF3DF;--r-entrance:#E3F2FB;--r-outside:#FAFBFC;--r-corridor:#F8F9FB;
+  --r-stroke:#B9C3D0;--r-text:#2B3A55;--schema-bg:#FFFFFF;
+  --r-paid:#E5F4EA;--r-free:#EEF1F5;--r-road:#E0E4EA;--r-gates:#B9C8E2;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Rubik,system-ui,"Segoe UI",sans-serif}
+h1,h2,h3,.num-font{font-family:Oswald,Rubik,sans-serif;font-weight:500;letter-spacing:.02em}
+h2{font-size:15px;margin:0;text-transform:uppercase}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit}
+
+/* Шапка */
+.top{background:#fff;color:var(--ink);border-top:5px solid var(--blue);border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--lime)}
+.top-in{max-width:1320px;margin:0 auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:44px;height:44px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font:600 16px Oswald,sans-serif;letter-spacing:.04em;box-shadow:inset 0 -5px 0 var(--lime)}
+.brand h1{margin:0;font-size:21px;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-size:12px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap}
+.kpi{background:var(--navy-2);border-radius:10px;padding:6px 14px;min-width:96px}
+.kpi b{display:block;font:600 20px Oswald,sans-serif;line-height:1.2}
+.kpi span{font-size:11.5px;color:var(--muted)}
+.kpi b{color:var(--blue)}.kpi.open b{color:var(--st-open)}.kpi.work b{color:#C9811A}
+
+.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.wrap > *,.station > *,.grid2 > *{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(28,42,68,.06)}
+.card-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--lime);padding:2px 0 2px 10px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.chip:hover{border-color:var(--sel)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip i{font-style:normal;opacity:.7;margin-left:4px}
+
+/* Схема линии */
+.line{overflow-x:auto;padding-bottom:4px}
+.line-in{display:grid;grid-template-columns:repeat(18,minmax(62px,1fr));min-width:1100px;position:relative;padding-top:4px}
+.line-in::before{content:"";position:absolute;left:31px;right:31px;top:34px;height:6px;border-radius:3px;background:var(--lime)}
+.term{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);min-width:1100px;margin-bottom:2px}
+.stn{position:relative;background:none;border:0;padding:6px 2px 6px;cursor:pointer;text-align:center;border-radius:10px}
+.stn:hover{background:var(--soft)}
+.stn.on{background:var(--sel-soft)}
+.stn .cnt{display:block;height:18px;font:600 12px/18px Oswald,sans-serif}
+.stn .cnt span{display:inline-block;min-width:20px;border-radius:9px;padding:0 5px;color:#fff;background:var(--st-open)}
+.stn .cnt span.w{background:var(--st-work)}
+.stn .dot{display:block;width:22px;height:22px;margin:3px auto 6px;border-radius:50%;background:var(--panel);border:5px solid var(--blue);position:relative;z-index:1}
+.stn.on .dot{background:var(--blue);border-color:var(--lime);transform:scale(1.2)}
+.stn .n{display:block;font:600 14px Oswald,sans-serif}
+.stn .nm{display:block;font-size:11px;line-height:1.2;color:var(--muted);min-height:2.4em}
+.stn.on .nm{color:var(--ink);font-weight:500}
+
+/* Станция: уровни | схема | панель */
+.station{display:grid;grid-template-columns:170px minmax(0,1fr) 360px;gap:14px;align-items:start}
+@media (max-width:1180px){.station{grid-template-columns:150px minmax(0,1fr)}.side{grid-column:1/-1}}
+@media (max-width:720px){.station{grid-template-columns:1fr}}
+.st-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.st-title h2{font-size:22px;text-transform:none}
+.st-title .tag{background:var(--blue);color:#fff;font:600 13px Oswald,sans-serif;border-radius:6px;padding:1px 8px}
+.nav-btns{display:flex;gap:6px}
+.nav-btns button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 10px;cursor:pointer}
+.nav-btns button:hover{border-color:var(--sel)}
+
+.levels{display:flex;flex-direction:column;gap:6px}
+.levels .cap{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.lvl{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;border:1px solid var(--line);border-left:5px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 10px;cursor:pointer}
+.lvl:hover{border-color:var(--sel)}
+.lvl.on{border-color:var(--blue);border-left-color:var(--blue);background:var(--sel-soft);color:var(--ink)}
+.lvl.on b{font-weight:600;color:var(--blue)}
+.lvl b{font-weight:500}
+.lvl .c{font:600 12px Oswald,sans-serif;min-width:22px;text-align:center;border-radius:9px;padding:0 6px;background:var(--st-open);color:#fff}
+.lvl .c.z{background:transparent;color:var(--muted)}
+.lvl.on .c.z{color:var(--muted)}
+.ground-line{height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--muted) 0 6px,transparent 6px 10px);opacity:.5;margin-top:2px}
+.levels .gl{font-size:11px;color:var(--muted)}
+@media (max-width:720px){.levels{flex-direction:row;flex-wrap:wrap}.levels .cap,.ground-line,.levels .gl{display:none}.lvl{flex:1 1 40%}}
+
+.lvl-hint{font-size:12.5px;margin:0 0 8px}
+.schema{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--schema-bg)}
+.room rect.f{stroke:var(--r-stroke);stroke-width:1.2}
+.room text{fill:var(--r-text);font:13px Rubik,sans-serif;pointer-events:none}
+.room.hl rect.f{stroke:var(--sel);stroke-width:4}
+.k-public .f{fill:var(--r-public)}.k-service .f{fill:var(--r-service)}.k-tech .f{fill:var(--r-tech)}
+.k-platform .f{fill:var(--r-platform)}.k-small .f{fill:var(--r-small)}.k-track .f{fill:var(--r-track)}
+.k-wc .f{fill:var(--r-wc)}.k-vert .f{fill:var(--r-vert)}.k-entrance .f{fill:var(--r-entrance)}
+.k-outside .f{fill:var(--r-outside);stroke-dasharray:6 4}.k-corridor .f{fill:var(--r-corridor)}
+.k-paid .f{fill:var(--r-paid)}.k-free .f{fill:var(--r-free)}.k-road .f{fill:var(--r-road)}.k-gates .f{fill:var(--r-gates)}
+.room text.sm{font-size:10.5px}.room text.zone{font-weight:600;opacity:.75}
+.room .rn{font-size:9.5px;fill:var(--muted)}.median{stroke:var(--safety);stroke-width:2;stroke-dasharray:14 10}
+.legend .sw{display:inline-block;width:14px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--r-stroke)}
+.rail{stroke:var(--r-stroke);stroke-width:2}
+.safety{fill:var(--safety)}
+.mk{cursor:pointer}
+.mk circle.b{stroke:#fff;stroke-width:2.5}
+.mk text{fill:#fff;font:600 12px Oswald,sans-serif;pointer-events:none}
+.mk:hover circle.b,.mk:focus circle.b{stroke:var(--sel);outline:none}
+.mk.sel circle.b{stroke:var(--sel);stroke-width:4}
+.mk.dim{opacity:.25}
+.ring{fill:none;stroke:var(--sel);stroke-width:3;animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none;opacity:.6}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* Боковая панель */
+.side{display:grid;gap:12px}
+.detail{border:2px solid var(--sel);border-radius:12px;background:var(--panel);padding:12px 14px}
+.detail h3{margin:2px 0 8px;font-size:17px;line-height:1.25}
+.detail .top-row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.detail .x{border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted);padding:0 4px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 12px;margin:0;font-size:13px}
+dt{color:var(--muted)}dd{margin:0}
+.todo{color:var(--st-work);font-weight:500}
+.pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;color:#fff;font-weight:500}
+.plist-box{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 12px 6px}
+.plist-box .chips{margin:8px 0 10px}
+.grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 2px 6px;display:flex;justify-content:space-between}
+.grp:first-child{margin-top:0}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist-scroll{max-height:520px;overflow:auto;padding-right:2px}
+.pitem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer;background:var(--panel)}
+.pitem:hover{border-color:var(--sel)}
+.pitem.sel{border-color:var(--sel);background:var(--sel-soft)}
+.pnum{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:600 12px Oswald,sans-serif;display:grid;place-items:center}
+.pitem .t{font-weight:500;line-height:1.3}
+.pitem .s{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:6px 2px 10px}
+
+/* Общие сведения: две пары колонок на широком экране */
+.info-dl{grid-template-columns:max-content 1fr max-content 1fr;gap:6px 14px}
+@media (max-width:900px){.info-dl{grid-template-columns:max-content 1fr}}
+
+/* Сводка по линии */
+.matrix-box{overflow-x:auto}
+table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:720px;font-size:12.5px}
+.matrix th{font-weight:500;color:var(--muted);text-align:center;padding:4px;font-size:12px}
+.matrix th.st{text-align:left;color:var(--ink);white-space:nowrap;cursor:pointer}
+.matrix th.st:hover{color:var(--sel)}
+.matrix tr.on th.st{color:var(--sel);font-weight:600}
+.matrix td{text-align:center;border-radius:6px;padding:5px 0;cursor:pointer;font:600 13px Oswald,sans-serif;color:var(--ink)}
+.matrix td.z{color:var(--muted);font-weight:400;cursor:default;opacity:.5}
+.matrix td:not(.z):hover{outline:2px solid var(--sel)}
+.matrix td.tot{background:var(--soft)}
+footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="brand">
+    <div class="mark">CTS</div>
+    <div><h1>Станции Tarlan Astana · 101–118</h1><small>ТОО «City Transportation Systems»</small></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></div>
+
+<div class="wrap">
+  <div class="note" id="note"></div>
+
+  <!-- 1. Линия -->
+  <section class="card">
+    <div class="card-h">
+      <h2>Линия · выберите станцию</h2>
+      <div class="chips" id="cats" aria-label="Фильтр по категории"></div>
+    </div>
+    <div class="line">
+      <div class="term"><span>◂ Әуежай (аэропорт)</span><span>Нұрлы жол (вокзал) ▸</span></div>
+      <div class="line-in" id="line"></div>
+    </div>
+  </section>
+
+  <!-- 2. Станция -->
+  <section class="card">
+    <div class="card-h">
+      <div class="st-title"><span class="tag" id="st-tag"></span><h2 id="st-name"></h2><span class="muted" id="st-sub"></span></div>
+      <div class="nav-btns"><button data-step="-1" title="Предыдущая станция (←)">◂ пред.</button><button data-step="1" title="Следующая станция (→)">след. ▸</button></div>
+    </div>
+    <div class="station">
+      <div class="levels" id="levels"></div>
+      <div>
+        <p class="lvl-hint muted" id="lvl-hint"></p>
+        <svg class="schema" id="schema" viewBox="0 0 1000 440" role="img" aria-label="Схема уровня станции"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="side">
+        <div class="detail" id="detail" hidden></div>
+        <div class="plist-box">
+          <div class="card-h" style="margin:0"><h2>Замечания по станции</h2><span class="muted" id="plist-count"></span></div>
+          <div class="chips" id="stfilter"></div>
+          <div class="plist-scroll" id="plist"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Общие сведения -->
+  <section class="card"><div class="card-h"><h2>Общие сведения</h2></div><dl class="info-dl" id="info"></dl></section>
+
+  <!-- 4. Сводка -->
+  <section class="card">
+    <div class="card-h"><h2>Сводка по линии · активные замечания</h2><span class="muted" style="font-size:12px">нажмите ячейку — откроется станция с этой категорией</span></div>
+    <div class="matrix-box"><table class="matrix" id="matrix"></table></div>
+  </section>
+</div>
+<footer id="foot"></footer>
+
+<script>
+(async () => {
+let r; try { r = await fetch('/api/stations', { credentials: 'same-origin', cache: 'no-store' }); } catch {}
+if (!r || !r.ok) { document.querySelector('.wrap').innerHTML = '<div class="card">Чтобы видеть станции, <a href="/" target="_top">войдите в реестр</a>.</div>'; return; }
+window.LRT_DATA = await r.json();
+// внутри реестра своя шапка не нужна
+if (window.top !== window) document.querySelector('.top').style.display = 'none';
+const D = window.LRT_DATA;
+// Уровни сверху вниз — как в разрезе эстакадной станции
+const LEVEL_STACK = ["platforms", "mezz", "hall", "ground", "basement"];
+const STATUS_FILTERS = { active: "Активные", open: "Открыто", work: "В работе", done: "Устранено", all: "Все" };
+const state = { st: 108, lvl: "platforms", pid: null, cat: "all", sf: "active" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => n.toLocaleString("ru-RU");
+
+const station = () => D.stations.find(s => s.id === state.st);
+const levelsOf = s => (s.levels || D.levelTemplates[s.layout] || Object.values(D.levelTemplates)[0]).slice()
+  .sort((a, b) => LEVEL_STACK.indexOf(a.id) - LEVEL_STACK.indexOf(b.id));
+const levelOf = (s, id) => levelsOf(s).find(l => l.id === id) || levelsOf(s)[0];
+const problemsOf = s => s.problems || [];
+const active = p => p.status !== "done";
+const stColor = st => (D.statuses[st] || D.statuses.open).color;
+const catOk = p => state.cat === "all" || p.category === state.cat;
+const stOk = p => state.sf === "all" || (state.sf === "active" ? active(p) : p.status === state.sf);
+const visible = s => problemsOf(s).filter(p => catOk(p) && stOk(p));
+const pnum = (s, p) => problemsOf(s).indexOf(p) + 1;   // стабильный номер внутри станции
+
+// где ставить маркеры в помещении: center — под подписью, bottom — нижняя полоса, right — правый край
+const markerMode = r => r.h >= 200 && r.w >= 150 ? "center" : r.h >= 60 ? "bottom" : "right";
+// сколько маркеров без явных x/y стоит в помещении на текущем уровне
+const markersIn = (s, lvlId, r) => visible(s).filter(p => p.level === lvlId && p.room === r.id && p.x == null).length;
+
+function markerPos(s, p) {
+  if (p.x != null && p.y != null) return { x: p.x, y: p.y };
+  const r = levelOf(s, p.level).rooms.find(r => r.id === p.room);
+  if (!r) return { x: 500, y: 220 };
+  // несколько замечаний в одном помещении — в ряд со сдвигом по 32
+  const same = problemsOf(s).filter(q => q.level === p.level && q.room === p.room && q.x == null);
+  const k = same.indexOf(p), off = (k - (same.length - 1) / 2) * 32;
+  const mode = markerMode(r);
+  if (mode === "center") return { x: r.x + r.w / 2 + off, y: r.y + r.h / 2 + 34 }; // большие зоны — под подписью
+  if (mode === "bottom") return { x: r.x + r.w / 2 + off, y: r.y + r.h - 18 };     // средние — у нижнего края
+  return { x: r.x + r.w - 18 - k * 30, y: r.y + r.h / 2 };                         // низкие — справа
+}
+
+// ---------- состояние в адресе: #108/platforms/108-1 ----------
+function readHash() {
+  const [st, lvl, pid] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (st && D.stations.some(s => s.id === +st)) state.st = +st;
+  if (lvl) state.lvl = lvl;
+  state.pid = pid || null;
+}
+function writeHash() {
+  const h = "#" + [state.st, state.lvl, state.pid].filter(Boolean).join("/");
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+
+// ---------- действия ----------
+function selectStation(id) {
+  state.st = id; state.pid = null;
+  // открыть уровень, где есть подходящие замечания, иначе оставить текущий
+  const first = visible(station())[0];
+  if (first && !visible(station()).some(p => p.level === state.lvl)) state.lvl = first.level;
+  render();
+}
+function step(d) {
+  const i = D.stations.findIndex(s => s.id === state.st);
+  selectStation(D.stations[(i + d + D.stations.length) % D.stations.length].id);
+}
+function selectProblem(id) {
+  const p = problemsOf(station()).find(p => p.id === id);
+  if (!p) return;
+  state.pid = state.pid === id ? null : id;
+  if (state.pid) state.lvl = p.level;
+  render();
+}
+
+// ---------- рендер ----------
+function render() {
+  const s = station();
+  if (!levelsOf(s).some(l => l.id === state.lvl)) state.lvl = levelsOf(s)[0].id;
+  const sel = problemsOf(s).find(p => p.id === state.pid);
+  if (sel && !(catOk(sel) && stOk(sel))) state.pid = null;
+  writeHash();
+  renderTop(); renderCats(); renderLine(s); renderHead(s); renderLevels(s); renderSchema(s);
+  renderDetail(s); renderList(s); renderInfo(s); renderMatrix();
+}
+
+function renderTop() {
+  const all = D.stations.flatMap(problemsOf);
+  const withProblems = D.stations.filter(s => problemsOf(s).some(active)).length;
+  $("kpis").innerHTML = [
+    ["", D.stations.length, "станций"],
+    ["open", all.filter(p => p.status === "open").length, "открыто"],
+    ["work", all.filter(p => p.status === "work").length, "в работе"],
+    ["", withProblems, "станций с замечаниями"]
+  ].map(([c, v, l]) => `<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("note").textContent = D.meta.note + " Последний отчёт: " + D.meta.updated.split("-").reverse().join(".") + ".";
+}
+
+function renderCats() {
+  const act = D.stations.flatMap(problemsOf).filter(active);
+  $("cats").innerHTML = [["all", "Все категории", act.length], ...Object.entries(D.categories)
+    .map(([k, n]) => [k, n, act.filter(p => p.category === k).length]).filter(c => c[2])]
+    .map(([k, n, c]) => `<button class="chip${state.cat === k ? " on" : ""}" data-cat="${k}">${esc(n)}<i>${c}</i></button>`).join("");
+}
+
+function renderLine(s) {
+  $("line").innerHTML = D.stations.map(x => {
+    const ps = problemsOf(x).filter(p => catOk(p) && active(p));
+    const open = ps.filter(p => p.status === "open").length;
+    const cnt = ps.length ? `<span class="${open ? "" : "w"}" title="Открыто: ${open}, в работе: ${ps.length - open}">${ps.length}</span>` : "";
+    return `<button class="stn${x.id === s.id ? " on" : ""}" data-st="${x.id}" title="${esc(x.id + " «" + x.name + "»")}">
+      <span class="cnt">${cnt}</span><span class="dot"></span><span class="n">${x.id}</span><span class="nm">${esc(x.name)}</span></button>`;
+  }).join("");
+  const a = $("line").querySelector(".on"), box = $("line").parentElement;
+  if (a && (a.offsetLeft < box.scrollLeft || a.offsetLeft + a.offsetWidth > box.scrollLeft + box.clientWidth))
+    box.scrollLeft = a.offsetLeft - box.clientWidth / 2;
+}
+
+function renderHead(s) {
+  $("st-tag").textContent = s.id;
+  $("st-name").textContent = "«" + s.name + "»";
+  const act = problemsOf(s).filter(active).length;
+  $("st-sub").textContent = `${s.info?.platforms || ""} · ${act ? act + " активных замечаний" : "активных замечаний нет"}`;
+}
+
+function renderLevels(s) {
+  $("levels").innerHTML = `<div class="cap">Уровни станции</div>` + levelsOf(s).map(l => {
+    const n = visible(s).filter(p => p.level === l.id).length;
+    return `<button class="lvl${l.id === state.lvl ? " on" : ""}" data-lvl="${l.id}" title="${esc(l.hint)}">
+      <b>${esc(l.name)}</b><span class="c${n ? "" : " z"}">${n || "—"}</span></button>
+      ${l.atGround ? `<div class="ground-line"></div><div class="gl">уровень земли</div>` : ""}`;
+  }).join("");
+}
+
+function wrapText(name, w) {
+  // перенос подписи по словам под ширину прямоугольника (≈7px на символ)
+  const max = Math.max(6, Math.floor((w - 12) / 7));
+  const lines = [];
+  name.split(" ").forEach(word => {
+    const last = lines[lines.length - 1];
+    if (last && (last + " " + word).length <= max) lines[lines.length - 1] = last + " " + word;
+    else lines.push(word);
+  });
+  return lines.slice(0, 3);
+}
+
+function renderSchema(s) {
+  const lvl = levelOf(s, state.lvl);
+  const sel = problemsOf(s).find(p => p.id === state.pid);
+  const tracks = lvl.rooms.filter(r => r.kind === "track");
+  const ZONES = ["paid", "free", "platform", "road"];
+  const rooms = lvl.rooms.map(r0 => {
+    // подпись помещается в область без полосы маркеров
+    const nm = markersIn(s, lvl.id, r0), mode = markerMode(r0);
+    const r = !nm || mode === "center" ? r0
+      : mode === "bottom" ? { ...r0, h: r0.h - 34 }
+      : { ...r0, w: r0.w - 32 * nm };
+    const small = r.w < 70 || r.h < 50;
+    const zone = ZONES.includes(r.kind);
+    const lh = small ? 12 : 16;
+    const lines = wrapText(r.name, small ? r.w * 1.35 : r.w);
+    // у зон с вложенными помещениями подпись чуть выше центра
+    let ty = r.y + r.h / 2 - (lines.length - 1) * lh / 2 + 4;
+    if (r.kind === "paid" || r.kind === "free") ty -= 12;
+    let extra = "";
+    if (r0.n != null && r0.w >= 40 && r0.h >= 40)
+      extra += `<text class="rn" x="${r0.x + 5}" y="${r0.y + 12}">${esc(r0.n)}</text>`;
+    if (r.kind === "road")
+      extra += `<line class="median" x1="${r.x}" x2="${r.x + r.w}" y1="${r.y + r.h / 2}" y2="${r.y + r.h / 2}"/>`;
+    if (r.kind === "track")
+      extra += `<line class="rail" x1="${r.x}" x2="${r.x + r.w}" y1="${r.y + 8}" y2="${r.y + 8}"/><line class="rail" x1="${r.x}" x2="${r.x + r.w}" y1="${r.y + r.h - 8}" y2="${r.y + r.h - 8}"/>`;
+    if ((r.kind === "platform" || r.kind === "small") && tracks.length) {
+      // жёлтая линия безопасности по каждому краю платформы, обращённому к пути
+      if (tracks.some(t => t.y > r.y + r.h / 2)) extra += `<rect class="safety" x="${r.x + 2}" y="${r.y + r.h - 7}" width="${r.w - 4}" height="6" rx="2"/>`;
+      if (tracks.some(t => t.y < r.y)) extra += `<rect class="safety" x="${r.x + 2}" y="${r.y + 1}" width="${r.w - 4}" height="6" rx="2"/>`;
+    }
+    const hl = sel && sel.level === lvl.id && sel.room === r.id ? " hl" : "";
+    const tip = r0.name + (r.n != null ? ` · № ${r.n}` : "") + (r.a ? ` · ${String(r.a).replace(".", ",")} м²` : "");
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const label = r.rot
+      ? `<text text-anchor="middle" class="sm" transform="rotate(-90 ${cx} ${cy})"><tspan x="${cx}" y="${cy + 4}">${esc(r.name)}</tspan></text>`
+      : `<text text-anchor="middle" class="${small ? "sm" : ""}${zone ? " zone" : ""}">${lines.map((t, i) => `<tspan x="${cx}" y="${ty + i * lh}">${esc(t)}</tspan>`).join("")}</text>`;
+    return `<g class="room k-${r.kind}${hl}"><title>${esc(tip)}</title><rect class="f" x="${r0.x}" y="${r0.y}" width="${r0.w}" height="${r0.h}" rx="${r.kind === "track" || r.kind === "road" ? 2 : 6}"/>${extra}${label}</g>`;
+  }).join("");
+  const markers = visible(s).filter(p => p.level === lvl.id).map(p => {
+    const { x, y } = markerPos(s, p);
+    const isSel = p.id === state.pid;
+    return `<g class="mk${isSel ? " sel" : ""}${state.pid && !isSel ? " dim" : ""}" data-pid="${p.id}" tabindex="0" role="button" aria-label="${esc(p.title)}">
+      ${isSel ? `<circle class="ring" cx="${x}" cy="${y}" r="14"/>` : ""}
+      <circle class="b" cx="${x}" cy="${y}" r="${isSel ? 16 : 13}" fill="${stColor(p.status)}"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle">${pnum(s, p)}</text>
+      <title>${esc("№" + pnum(s, p) + " " + p.title + " — " + D.statuses[p.status].name)}</title></g>`;
+  }).join("");
+  $("schema").innerHTML = rooms + markers;
+  // подгонка: если подпись шире или выше помещения — уменьшаем шрифт (не мельче 8px)
+  $("schema").querySelectorAll("g.room").forEach((g, i) => {
+    const r0 = lvl.rooms[i], t = g.querySelector("text:not(.rn)");
+    if (!t) return;
+    const nm = markersIn(s, lvl.id, r0), mode = markerMode(r0);
+    const r = !nm || mode === "center" ? r0 : mode === "bottom" ? { ...r0, h: r0.h - 34 } : { ...r0, w: r0.w - 32 * nm };
+    const b = t.getBBox(), bw = r.rot ? b.height : b.width, bh = r.rot ? b.width : b.height;
+    const k = Math.min(1, (r.w - 6) / bw, (r.h - 6) / bh);
+    if (k < 1) {
+      const fs = parseFloat(getComputedStyle(t).fontSize);
+      t.style.fontSize = Math.max(8, fs * k).toFixed(1) + "px";
+      // сжать межстрочный интервал пропорционально, относительно центра
+      const ts = [...t.querySelectorAll("tspan")], cy = r.y + r.h / 2;
+      if (ts.length > 1 && !r.rot) {
+        const lh = Math.max(8, fs * k) * 1.15;
+        ts.forEach((sp, j) => sp.setAttribute("y", (cy - (ts.length - 1) * lh / 2 + j * lh + 3).toFixed(1)));
+      }
+    }
+  });
+  $("lvl-hint").textContent = lvl.hint + (lvl.src ? ` · упрощённо по ЭП, стр. ${lvl.src}` : "");
+  const SW = [["paid", "платная зона"], ["free", "без оплаты"], ["service", "служебные"], ["tech", "технические"], ["vert", "эскалаторы, лифты, лестницы"], ["platform", "платформа"]];
+  $("legend").innerHTML = Object.values(D.statuses).map(st => `<span><i style="background:${st.color}"></i>${st.name}</span>`).join("")
+    + SW.filter(([k]) => lvl.rooms.some(r => r.kind === k)).map(([k, n]) => `<span><b class="sw" style="background:var(--r-${k})"></b>${n}</span>`).join("")
+    + `<span>· маркер = номер в списке; мелкая цифра в углу — № помещения по ЭП</span>`;
+}
+
+function renderDetail(s) {
+  const p = problemsOf(s).find(p => p.id === state.pid);
+  const box = $("detail");
+  if (!p) { box.hidden = true; return; }
+  box.hidden = false;
+  const lvl = levelOf(s, p.level);
+  const room = lvl.rooms.find(r => r.id === p.room);
+  box.innerHTML = `<div class="top-row"><span class="pill" style="background:${stColor(p.status)}">${D.statuses[p.status].name}</span>
+      <button class="x" data-close title="Закрыть (Esc)">✕</button></div>
+    <h3>№${pnum(s, p)} · ${esc(p.title)}</h3>
+    <dl>
+      <dt>Категория</dt><dd>${esc(D.categories[p.category] || p.category)}</dd>
+      <dt>Где</dt><dd>${esc(lvl.name)}${room ? " → " + esc(room.name) + (room.n != null || room.a ? ` <span class="muted">(${[room.n != null ? "№ " + room.n : "", room.a ? String(room.a).replace(".", ",") + " м²" : ""].filter(Boolean).join(", ")})</span>` : "") : ""}</dd>
+      <dt>Точно</dt><dd>${/TODO/.test(p.location) ? `<span class="todo">${esc(p.location)}</span>` : esc(p.location || "—")}</dd>
+      <dt>Описание</dt><dd>${esc(p.description || "—")}</dd>
+      <dt>Выявлено</dt><dd>${esc((p.opened || "—").split("-").reverse().join("."))}</dd>
+      <dt>Ответственный</dt><dd>${esc(p.responsible || "—")}</dd>
+      <dt>Источник</dt><dd class="muted" style="font-size:12px">${esc(p.source || "—")}</dd>
+    </dl>`;
+}
+
+function renderList(s) {
+  const base = problemsOf(s).filter(catOk);
+  const cnt = k => k === "all" ? base.length : k === "active" ? base.filter(active).length : base.filter(p => p.status === k).length;
+  $("stfilter").innerHTML = Object.entries(STATUS_FILTERS)
+    .map(([k, n]) => `<button class="chip${state.sf === k ? " on" : ""}" data-sf="${k}">${n}<i>${cnt(k)}</i></button>`).join("");
+  const list = visible(s);
+  $("plist-count").textContent = state.cat === "all" ? "" : D.categories[state.cat];
+  $("plist").innerHTML = list.length ? levelsOf(s).map(l => {
+    const items = list.filter(p => p.level === l.id);
+    if (!items.length) return "";
+    return `<div class="grp"><span>${esc(l.name)}</span><span>${items.length}</span></div><ul class="plist">` + items.map(p => `
+      <li class="pitem${p.id === state.pid ? " sel" : ""}" data-pid="${p.id}" tabindex="0">
+        <span class="pnum" style="background:${stColor(p.status)}">${pnum(s, p)}</span>
+        <div><div class="t">${esc(p.title)}</div>
+        <div class="s">${esc(D.categories[p.category] || p.category)} · ${esc((p.opened || "").split("-").reverse().join("."))}</div></div>
+      </li>`).join("") + `</ul>`;
+  }).join("")
+    : `<div class="empty">${problemsOf(s).length ? "Нет замечаний по выбранным фильтрам." : "Замечаний нет."}</div>`;
+}
+
+function renderInfo(s) {
+  const i = s.info || {};
+  const v = x => /TODO/.test(String(x)) ? `<span class="todo">${esc(x)}</span>` : esc(x);
+  const ps = problemsOf(s);
+  const byCat = Object.entries(D.categories).map(([k, n]) => [n, ps.filter(p => p.category === k && active(p)).length]).filter(x => x[1]);
+  $("info").innerHTML = [
+    ["Станция", `${s.id} «${esc(s.name)}»`],
+    ["Адрес", v(i.address)], ["Тип", v(i.type)], ["Открыта", v(i.opened)],
+    ["Пусковой комплекс", v(i.pk)], ["Пикет", v(i.chainage)],
+    ["Габариты", v(i.dims)], ["Общая площадь", v(i.area)],
+    ["Платформы", v(i.platforms)], ["Входы", v(i.entrances)],
+    ...(i.note ? [["Особенность", v(i.note)]] : []),
+    ["Эскалаторы", v(i.escalators)], ["Лифты", v(i.elevators)],
+    ["Активные замечания", byCat.length ? byCat.map(([n, c]) => `${esc(n)}: ${c}`).join(" · ") : "нет"]
+  ].map(([k, val]) => `<dt>${k}</dt><dd>${val}</dd>`).join("");
+}
+
+function renderMatrix() {
+  const cats = Object.entries(D.categories).filter(([k]) => D.stations.some(s => problemsOf(s).some(p => p.category === k && active(p))));
+  const cells = D.stations.map(s => cats.map(([k]) => problemsOf(s).filter(p => p.category === k && active(p)).length));
+  const max = Math.max(1, ...cells.flat());
+  const shade = n => n ? `background:color-mix(in srgb, var(--st-open) ${Math.round(15 + 55 * n / max)}%, transparent)` : "";
+  $("matrix").innerHTML = `<thead><tr><th></th>${cats.map(([k, n]) => `<th>${esc(n)}</th>`).join("")}<th>Всего</th></tr></thead><tbody>`
+    + D.stations.map((s, i) => `<tr class="${s.id === state.st ? "on" : ""}"><th class="st" data-st="${s.id}">${s.id} ${esc(s.name)}</th>`
+      + cells[i].map((n, j) => `<td class="${n ? "" : "z"}" style="${shade(n)}" ${n ? `data-mx="${s.id}|${cats[j][0]}"` : ""}>${n || "·"}</td>`).join("")
+      + `<td class="tot">${cells[i].reduce((a, b) => a + b, 0)}</td></tr>`).join("") + `</tbody>`;
+}
+
+// ---------- события ----------
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-st],[data-lvl],[data-pid],[data-cat],[data-sf],[data-close],[data-step],[data-mx]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.mx) { const [st, cat] = d.mx.split("|"); state.cat = cat; selectStation(+st); $("schema").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  else if (d.st) selectStation(+d.st);
+  else if (d.lvl) { state.lvl = d.lvl; render(); }
+  else if (d.cat) { state.cat = d.cat; selectStation(state.st); }
+  else if (d.sf) { state.sf = d.sf; render(); }
+  else if (d.step) step(+d.step);
+  else if (t.hasAttribute("data-close")) { state.pid = null; render(); }
+  else if (d.pid) selectProblem(d.pid);
+});
+document.addEventListener("keydown", e => {
+  const t = e.target.closest ? e.target : document.body;
+  if (t.closest("input,textarea")) return;
+  if ((e.key === "Enter" || e.key === " ") && t.dataset?.pid) { e.preventDefault(); t.click(); }
+  else if (e.key === "Escape" && state.pid) { state.pid = null; render(); }
+  else if (e.key === "ArrowLeft" && !t.closest(".line")) step(-1);
+  else if (e.key === "ArrowRight" && !t.closest(".line")) step(1);
+});
+window.addEventListener("hashchange", () => { readHash(); render(); });
+
+$("foot").textContent = "← / → — соседняя станция, Esc — снять выделение.";
+readHash();
+render();
+})();
+</script>
+</body>
+</html>

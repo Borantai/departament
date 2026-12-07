@@ -11,8 +11,8 @@
 <style>
 /* Стиль — по мотивам презентаций CTS, без копирования: белый лист и воздух,
    заголовки стально-синим (#3A81AD) геометрическим шрифтом (Didact Gothic ≈ Century Gothic),
-   текст Inter, фирменный салатовый CTS (#BDD63F) — только как знак «завершено».
-   Этапы работы — линия со станциями. */
+   текст Inter, фирменный салатовый CTS (#BDD63F) — знак «завершено» и акценты.
+   Слева — меню разделов, как в рабочих порталах; на телефоне оно уходит вниз. */
 :root{
   color-scheme:light;
   --blue:#3a81ad;--blue-d:#2c6a91;--blue-soft:#eaf3f9;
@@ -26,8 +26,9 @@
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+[hidden]{display:none!important}
 h1,h2,h3{line-height:1.15;margin:0;font-weight:400;font-family:var(--hf)}
+a{color:var(--blue-d)}
 .mut{color:var(--mut)}
 .small{font-size:13px}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -35,25 +36,74 @@ button{min-height:44px;border-radius:8px;border:1px solid var(--line2);backgroun
 button:hover{border-color:var(--blue);color:var(--blue-d)}
 button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 button.pri:hover{background:var(--blue-d);color:#fff}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input,select,textarea{min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;background:#fff;color:var(--ink);width:100%}
+textarea{resize:vertical}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.err{color:var(--red);font-size:14px}
+.ok-msg{color:var(--lime-d);font-size:14px}
 
-/* ---------- шапка ---------- */
+/* ---------- вход ---------- */
+.authpage{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(180deg,#fff 0,#fff 55%,var(--paper) 55%)}
+.authcard{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 20px 60px rgba(20,40,60,.08);display:grid;gap:16px}
+.authcard .logo{height:54px;width:auto;display:block}
+.authcard h1{font-size:30px;color:var(--blue)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border-radius:10px;padding:4px}
+.tabs button{border:0;background:none;min-height:40px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.authcard form{display:grid;gap:12px}
+details.adm summary{cursor:pointer;font-size:14px;color:var(--mut)}
+details.adm[open] summary{margin-bottom:8px}
+.limebar{width:48px;height:5px;border-radius:3px;background:var(--lime)}
+
+/* ---------- каркас ---------- */
+.app{display:grid;grid-template-columns:96px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:6px;z-index:20}
+.side .mk{display:block;margin-bottom:14px}
+.side .mk img{width:70px;height:auto;display:block}
+.nav{display:flex;flex-direction:column;gap:4px;align-items:center}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;padding:10px 4px 8px;border-radius:12px;color:var(--mut);text-decoration:none;font-size:12px;line-height:1.2;text-align:center;position:relative}
+.nav a svg.i{width:24px;height:24px}
+.nav a:hover{background:var(--paper);color:var(--ink)}
+.nav a.on{background:var(--blue-soft);color:var(--blue-d);font-weight:600}
+.nav a.on::before{content:"";position:absolute;left:-8px;top:12px;bottom:12px;width:4px;border-radius:0 3px 3px 0;background:var(--lime)}
+.badge{position:absolute;top:3px;left:calc(50% + 4px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid #fff;line-height:1}
+.main{min-width:0;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding-inline:max(3.5vw,16px)}
 .top{border-bottom:1px solid var(--line)}
-.topbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:14px}
-.brand{display:flex;align-items:center;gap:16px}
-.logo{display:block;height:56px;width:auto}@media (max-width:640px){.logo{height:44px}.brand .dept{display:none}}
-.brand .dept{font-size:13px;line-height:1.3;color:var(--mut);border-left:1px solid var(--line2);padding-left:16px;max-width:260px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:12px}
+.topbar .dept{font-size:13px;color:var(--mut);line-height:1.3;display:flex;align-items:center;gap:12px}
+.topbar .dept img{height:34px;width:auto;display:none}
 .hacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .me{display:inline-flex;align-items:center;gap:10px;padding:0 14px 0 6px}
 .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:600;font-size:13px;letter-spacing:.02em;flex:none}
-.av.noone{background:var(--line);color:var(--mut)}
-.av.big{width:56px;height:56px;font-size:20px}
-.intro{padding-block:44px 34px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:end}
+.av.big{width:64px;height:64px;font-size:22px}
+#view{flex:1}
+footer{border-top:1px solid var(--line);margin-top:28px}
+footer .wrap{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(20,40,60,.06)}
+  .side .mk{display:none}
+  .nav{flex-direction:row;width:100%;justify-content:space-around;gap:0}
+  .nav a{width:auto;flex:1;padding:6px 2px;font-size:10.5px}
+  .nav a.on::before{left:20%;right:20%;top:-4px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
+  .main{padding-bottom:76px}
+  .topbar .dept img{display:block}
+  .topbar .dept span{display:none}
+  .me .nm{display:none}.me{padding:0 6px}
+}
+
+/* ---------- заголовок раздела и итоги ---------- */
+.intro{padding-block:36px 28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 48px;align-items:end}
 .intro::before{content:"";grid-column:1/-1;width:56px;height:5px;border-radius:3px;background:var(--lime);margin-bottom:-6px}
-h1{font-size:clamp(34px,5vw,56px);color:var(--blue);letter-spacing:-.01em}
-.sub{margin-top:10px;font-size:17px;color:var(--ink)}
-#note{font-size:13px;color:var(--mut);margin-top:10px}
+.intro h1{font-size:clamp(32px,4.6vw,52px);color:var(--blue);letter-spacing:-.01em}
+.sub{margin-top:8px;font-size:16px;color:var(--ink)}
 .kpis{display:flex;flex-wrap:wrap}
 .kpi{min-height:0;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;padding:2px 22px 4px;text-align:left;font-size:13px;color:var(--mut);font-weight:400}
 .kpi:first-child{border-left:0;padding-left:0}
@@ -61,46 +111,75 @@ h1{font-size:clamp(34px,5vw,56px);color:var(--blue);letter-spacing:-.01em}
 .kpi.bad b{color:var(--red)}
 .kpi:hover{color:var(--ink)}
 .kpi[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lime)}
-@media (max-width:760px){.intro{grid-template-columns:1fr}.kpis{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}.kpi{padding-inline:16px}.kpi:nth-child(odd){border-left:0;padding-left:0}.kpi b{font-size:34px}}
+@media (max-width:760px){.intro{grid-template-columns:1fr;padding-top:26px}.kpis{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}.kpi{padding-inline:16px}.kpi:nth-child(odd){border-left:0;padding-left:0}.kpi b{font-size:34px}}
 
-/* ---------- направления ---------- */
+/* ---------- направления: 6 в ряд, или 3×2, или 2×3 — без «хвостов» ---------- */
 .band{background:var(--paper);border-block:1px solid var(--line)}
-.band .wrap{padding-block:22px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
-.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:16px 16px 16px;min-height:0;border-radius:var(--r);background:#fff;border:1px solid var(--line);position:relative;overflow:hidden}
-.tile:hover{border-color:var(--line2)}
+.band .wrap{padding-block:22px;container-type:inline-size}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@container (max-width:980px){.tiles{grid-template-columns:repeat(3,1fr)}}
+@container (max-width:520px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:16px;min-height:0;border-radius:var(--r);background:#fff;border:1px solid var(--line);position:relative;overflow:hidden}
+.tile:hover{border-color:var(--line2);color:inherit}
 .tile[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .tile[aria-pressed=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--lime)}
 .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--blue);color:var(--blue);margin-bottom:10px}
-.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tile h3{font-size:16px;color:var(--ink)}
 .tile .n{font-size:13px;color:var(--mut);margin-bottom:12px}
 .tile .n em{color:var(--red);font-style:normal;font-weight:600}
 .bar{display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:auto;flex:none}
 .bar i{display:block;height:100%}
 
-/* ---------- список работ ---------- */
-.listhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:36px 0 16px}
-.listhead h2{font-size:30px;color:var(--blue)}
+/* ---------- станции линии: где есть замечания ---------- */
+.stwrap{padding-block:26px 4px}
+.sthead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sthead h2{font-size:28px;color:var(--blue)}
+.sthead a{font-weight:600;text-decoration:none}
+.stline{overflow-x:auto;padding-bottom:6px}
+.stline-in{display:grid;grid-template-columns:repeat(18,minmax(58px,1fr));min-width:1040px;position:relative}
+.stline-in::before{content:"";position:absolute;left:29px;right:29px;top:33px;height:5px;border-radius:3px;background:var(--blue)}
+.stn{display:block;min-height:0;border:0;background:none;padding:4px 2px 6px;border-radius:10px;text-align:center;font-weight:400;text-decoration:none;color:inherit}
+.stn:hover{background:var(--paper);color:inherit}
+.stn .c{display:block;height:20px;font-size:12px;font-weight:700;line-height:20px}
+.stn .c b{display:inline-block;min-width:22px;padding:0 6px;border-radius:10px;color:#fff;background:var(--red)}
+.stn .c b.w{background:var(--amber)}
+.stn .d{display:block;width:20px;height:20px;margin:3px auto 6px;border-radius:50%;background:#fff;border:4px solid var(--blue);position:relative;z-index:1}
+.stn.bad .d{border-color:var(--red)}
+.stn.ok .d{border-color:var(--lime);background:var(--lime)}
+.stn .n{display:block;font-family:var(--hf);font-size:15px}
+.stn .nm{display:block;font-size:11px;line-height:1.2;color:var(--mut);min-height:2.4em}
+.stleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:4px}
+.stleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+.stframe{display:block;width:100%;height:calc(100vh - 70px);min-height:560px;border:0;background:#f4f7fb}
+@media (max-width:760px){.stframe{height:calc(100vh - 140px)}}
+
+/* ---------- списки ---------- */
+.listhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:32px 0 16px}
+.listhead h2{font-size:28px;color:var(--blue)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;min-width:min(100%,480px);justify-content:flex-end}
-.filters select,.filters input{min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:0 12px;background:#fff;color:var(--ink)}
+.filters select{width:auto}
 .filters input{flex:1 1 220px;max-width:320px}
-#list{display:grid;gap:12px;padding-bottom:24px}
+.list{display:grid;gap:12px;padding-bottom:12px}
 .work{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px 16px;cursor:pointer;position:relative}
 .work::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:4px;border-radius:0 3px 3px 0;background:var(--blue)}
 .work:hover{border-color:var(--line2);box-shadow:0 6px 20px rgba(31,31,31,.06)}
 .work.is-late::before{background:var(--red)}
 .work.is-done::before{background:var(--lime)}
 .wtop{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:flex-start}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
 .wdir{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-.wdir svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wdir svg.i{width:15px;height:15px;stroke-width:2}
 .wt{font-size:18px;font-weight:600}
-.meta{font-size:14px;color:var(--mut)}
+.meta{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
+.cnt{display:inline-flex;align-items:center;gap:4px}
+.cnt svg.i{width:15px;height:15px}
 .pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#fff;color:var(--mut);white-space:nowrap;border:1px solid var(--line2)}
 .pill.bad{background:var(--red-soft);color:var(--red);border-color:transparent}
 .pill.warn{background:var(--amber-soft);color:var(--amber);border-color:transparent}
 .pill.ok{background:var(--lime-soft);color:var(--lime-d);border-color:transparent}
 .pill.mine{background:var(--blue-soft);color:var(--blue-d);border-color:transparent}
+.empty{padding:36px;text-align:center;background:var(--paper);border-radius:var(--r);border:1px dashed var(--line2);color:var(--mut)}
+.sec h2{font-size:24px;color:var(--blue);margin:28px 0 12px}
 
 /* этапы — линия со станциями */
 .line{--c:var(--blue);list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr)}
@@ -122,76 +201,120 @@ h1{font-size:clamp(34px,5vw,56px);color:var(--blue);letter-spacing:-.01em}
 .line.fin li.cur{color:var(--lime-d)}
 .curtxt{display:none;font-size:13px;margin-top:8px}
 @media (max-width:640px){.line li span{display:none}.line li{padding-top:16px}.curtxt{display:block}}
-.empty{padding:36px;text-align:center;background:var(--paper);border-radius:var(--r);border:1px dashed var(--line2)}
 
-footer{border-top:1px solid var(--line);margin-top:28px}
-footer .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
-footer img{height:26px;width:auto;display:block}
+/* ---------- уведомления, документы, сотрудники ---------- */
+.nlist{display:grid;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.nitem{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 18px;border:0;border-top:1px solid var(--line);background:#fff;cursor:pointer;text-align:left;border-radius:0;min-height:0;font-weight:400}
+.nitem:first-child{border-top:0}
+.nitem:hover{background:var(--paper);color:inherit}
+.nitem .dot{width:10px;height:10px;border-radius:50%;background:transparent;margin-top:7px}
+.nitem.unread .dot{background:var(--blue)}
+.nitem.unread .tx{font-weight:600}
+.nitem time{font-size:13px;color:var(--mut);white-space:nowrap}
+.drow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:#fff}
+.drow:first-child{border-top:0}
+.thumb{width:48px;height:48px;border-radius:8px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.dname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;text-decoration:none;color:var(--blue-d);font-weight:500;font-size:14px;white-space:nowrap}
+.dl:hover{border-color:var(--blue)}
+.urow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);background:#fff}
+.urow:first-child{border-top:0}
+.uacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.uacts select{width:auto;min-width:160px}
+@media (max-width:640px){.urow,.drow{grid-template-columns:auto minmax(0,1fr)}.uacts,.drow .dl{grid-column:1/-1;justify-content:flex-start}}
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:12px;align-content:start}
+.panel h2{font-size:22px;color:var(--blue)}
+.phero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.role{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--blue-soft);color:var(--blue-d)}
+.role.admin{background:var(--lime-soft);color:var(--lime-d)}
 
 /* ---------- окна ---------- */
-dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:90vh;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,40,60,.25)}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);max-height:92vh;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,40,60,.25)}
 dialog::backdrop{background:rgba(20,40,60,.45)}
-.dlg{padding:26px;display:grid;gap:14px}
+.dlg{padding:26px;display:grid;gap:16px}
 .dlg h2{font-size:26px;color:var(--blue)}
-.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
-.dlg input,.dlg select,.dlg textarea{min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;background:#fff;color:var(--ink)}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.dlg h3{font-size:18px;color:var(--blue);margin-bottom:6px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;background:var(--paper);border-radius:10px;padding:12px 14px;font-size:14px}
+.facts div span{display:block;font-size:12px;color:var(--mut)}
 .hist{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .hist li{border-left:2px solid var(--blue);padding:4px 0 10px 12px}
-.err{color:var(--red);font-size:14px}
-.phead{display:flex;gap:14px;align-items:center}
-.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pstats div{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}
-.pstats b{display:block;font-family:var(--hf);font-weight:400;font-size:30px;color:var(--blue)}
-.pstats .bad b{color:var(--red)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fitem{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.fitem .pv{height:100px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center}
+.fitem .pv img{width:100%;height:100%;object-fit:cover;display:block}
+.fitem .fn{padding:8px 10px 2px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fitem .fm{padding:0 10px;font-size:12px;color:var(--mut)}
+.fitem .fa{display:flex;gap:4px;padding:6px 6px 8px;margin-top:auto}
+.fitem .fa a,.fitem .fa button{flex:1;min-height:34px;font-size:13px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line2);border-radius:8px;text-decoration:none;color:var(--blue-d);background:#fff}
+.fitem .fa button{flex:0 0 auto}
+.upl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1.5px dashed var(--line2);border-radius:10px;padding:12px 14px;position:relative}
+.upl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.upl input{position:absolute;width:1px;height:1px;opacity:0}
+.upl:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.clist{display:grid;gap:10px}
+.cmt{background:var(--paper);border-radius:10px;padding:10px 14px}
+.cmt b{font-size:14px}
+.cmt time{font-size:12px;color:var(--mut);margin-left:6px}
+.cmt p{margin:4px 0 0;white-space:pre-wrap}
+.lockn{display:flex;gap:10px;align-items:center;background:var(--paper);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--mut)}
+details.hx summary{cursor:pointer;font-family:var(--hf);font-size:18px;color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:100;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+@media (max-width:760px){.toast{bottom:90px}}
 </style>
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap topbar">
-    <div class="brand">
-      <img class="logo" src="cts-logo.png" alt="CTS — City Transportation Systems" width="347" height="138">
-      <div class="dept">Департамент эксплуатации зданий, сооружений и инфраструктуры</div>
-    </div>
-    <div class="hacts">
-      <button id="outBtn" hidden>Выйти</button>
-      <button id="meBtn" class="me" aria-label="Мой профиль"></button>
-      <button class="pri" id="addBtn" hidden>+ Новая работа</button>
-    </div>
+<div id="authpage" class="authpage" hidden>
+  <div class="authcard">
+    <img class="logo" src="cts-logo.png" alt="CTS — City Transportation Systems" width="347" height="138">
+    <div class="limebar"></div>
+    <div><h1>Реестр работ</h1><div class="mut small" style="margin-top:6px">Департамент эксплуатации зданий, сооружений и инфраструктуры</div></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabIn" aria-selected="true">Вход</button><button type="button" role="tab" id="tabUp" aria-selected="false">Регистрация</button></div>
+    <form id="fIn">
+      <label class="f">Логин<input name="login" autocomplete="username" autocapitalize="none" required></label>
+      <label class="f">Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="eIn"></div>
+      <button class="pri">Войти</button>
+    </form>
+    <form id="fUp" hidden>
+      <label class="f">ФИО<input name="name" autocomplete="name" placeholder="Фамилия Имя Отчество" required minlength="3"></label>
+      <div class="row"><label class="f">Должность<input name="pos" autocomplete="organization-title"></label><label class="f">Служба / отдел<input name="unit"></label></div>
+      <label class="f">Телефон<input name="phone" type="tel" autocomplete="tel"></label>
+      <div class="row"><label class="f">Логин<input name="login" autocomplete="username" autocapitalize="none" required pattern="[A-Za-z0-9._\-]{3,32}" title="Латинские буквы, цифры, точка, дефис; 3–32 символа"></label>
+      <label class="f">Пароль (не короче 8)<input name="password" type="password" autocomplete="new-password" required minlength="8"></label></div>
+      <label class="f">Повторите пароль<input name="password2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <details class="adm"><summary>Я администратор сайта</summary><label class="f">Код администратора<input name="adminCode" type="password" autocomplete="off"></label></details>
+      <div class="err" id="eUp"></div>
+      <button class="pri">Отправить заявку</button>
+      <div class="mut small">После регистрации заявку одобряет администратор — затем можно войти.</div>
+    </form>
   </div>
-</header>
+</div>
 
-<section class="wrap intro">
-  <div>
-    <h1>Реестр работ</h1>
-    <div class="sub">Где сейчас каждая работа департамента: по направлениям и этапам</div>
-    <div id="note">Загрузка данных…</div>
+<div id="app" class="app" hidden>
+  <nav class="side" aria-label="Разделы">
+    <a class="mk" href="#/home"><img src="cts-logo.png" alt="CTS" width="347" height="138"></a>
+    <div class="nav" id="nav"></div>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <div class="wrap topbar">
+        <div class="dept"><img src="cts-logo.png" alt="CTS" width="347" height="138"><span>Департамент эксплуатации зданий, сооружений и инфраструктуры</span></div>
+        <div class="hacts">
+          <button class="pri" id="addBtn" hidden>+ Новое задание</button>
+          <button id="meBtn" class="me" aria-label="Профиль"></button>
+        </div>
+      </div>
+    </header>
+    <div id="view"></div>
+    <footer><div class="wrap"><span>CTS · Департамент эксплуатации зданий, сооружений и инфраструктуры</span><span id="note">Данные обновляются автоматически</span></div></footer>
   </div>
-  <div class="kpis" id="kpis"></div>
-</section>
-
-<section class="band"><div class="wrap"><div class="tiles" id="tiles"></div></div></section>
-
-<main class="wrap">
-  <div class="listhead">
-    <h2 id="listTitle">Все работы</h2>
-    <div class="filters">
-      <select id="fState" aria-label="Фильтр">
-        <option value="all">Все</option><option value="open">Незакрытые</option><option value="late">Просроченные</option>
-        <option value="done">Завершённые</option><option value="mine">Мои работы</option>
-      </select>
-      <input id="fText" type="search" placeholder="Поиск: работа, объект, ответственный" aria-label="Поиск">
-    </div>
-  </div>
-  <div id="list"></div>
-</main>
-
-<footer><div class="wrap"><img src="cts-logo.png" alt="CTS" width="347" height="138"><span>Департамент эксплуатации зданий, сооружений и инфраструктуры · данные обновляются каждые 30 секунд</span></div></footer>
+</div>
 
 <dialog id="dlg"><form class="dlg" id="frm"></form></dialog>
-<datalist id="owners"></datalist>
 
 <script>
 {
@@ -202,50 +325,141 @@ const DIRS=[
  {id:'estakada',name:'Очистка эстакады',st:['Запланировано','В работе','Выполнено','Принято']},
  {id:'vnd',name:'Документация ВНД',st:['Разработка','Согласование','Утверждение (приказ)','Ознакомление персонала']},
  {id:'di',name:'Должностные инструкции',st:['Разработка','Согласование (HR, юристы)','Утверждение','Ознакомление под подпись']}];
-const ICONS={
+const P={
  ts:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
  kp:'<path d="M4 7h16M12 4v16M8 20h8"/><path d="M6 7l-3 6a3 3 0 0 0 6 0zM18 7l-3 6a3 3 0 0 0 6 0z"/>',
  lifts:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M7 10.5l1.5-2 1.5 2M14 13.5l1.5 2 1.5-2"/>',
  estakada:'<path d="M2 8h20M2 11.5h20M5 11.5V20M12 11.5V20M19 11.5V20"/>',
  vnd:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10.5h6"/>',
- di:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/>'};
-const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]||''}</svg>`;
+ di:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/>',
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ tasks:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+ notifs:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ docs:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ team:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.5"/><path d="M15.5 14.5A4.5 4.5 0 0 1 21 19"/>',
+ stations:'<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h2.6M14.2 12h2.6M3 18h18"/>',
+ profile:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+ clip:'<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+ cmt:'<path d="M4 5h16v11H9l-5 4z"/>',
+ down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+ file:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||''}</svg>`;
+const ROUTES={home:'Главная',stations:'Станции',tasks:'Мои задания',notifs:'Уведомления',docs:'Документы',team:'Сотрудники',profile:'Профиль'};
+const ROLE={admin:'Администратор',manager:'Руководитель',employee:'Сотрудник'};
 const COLORS=['#c9d3dc','#9cc0d8','#6aa3c6','#e0a63a','#3a81ad','#2c6a91','#bdd63f'];
+const MAXF=4*1024*1024;
+const ERR={auth:'Сессия истекла — войдите снова.',badlogin:'Неверный логин или пароль.',pending:'Ваша заявка ещё не одобрена администратором.',blocked:'Аккаунт заблокирован. Обратитесь к администратору.',locked:'Слишком много неверных попыток. Попробуйте через 10 минут.',exists:'Такой логин уже занят — выберите другой.',admincode:'Неверный код администратора.',bad:'Проверьте, правильно ли заполнены поля.',forbidden:'Недостаточно прав для этого действия.',notassignee:'Это может делать только исполнитель задания.',notfound:'Не найдено — возможно, уже удалено. Список обновлён.',busy:'Сейчас сохраняют несколько человек. Повторите через пару секунд.',storage:'Хранилище временно недоступно, ничего не изменено. Попробуйте через минуту.',toolarge:'Файл больше 4 МБ — сожмите его или разбейте на части.',toomany:'В задании уже слишком много файлов.',badold:'Текущий пароль указан неверно.',badassignee:'Исполнитель не найден или ещё не одобрен.',self:'Свою роль и доступ изменить нельзя.',net:'Нет связи с сервером. Проверьте интернет.'};
+const errText=e=>ERR[e&&e.message]||ERR.net;
+
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmt=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return d&&m?d+'.'+m+'.'+y:esc(s)};
+const fmt=s=>{if(!s)return'';const[y,m,d]=String(s).slice(0,10).split('-');return d&&m?d+'.'+m+'.'+y:esc(s)};
+const fmtDT=s=>{const d=new Date(s);return isNaN(d)?fmt(s):d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const daysLeft=due=>Math.round((new Date(due)-new Date(today()))/864e5);
-const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
-const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
-let works=[],key='',canWrite=false,sel=location.hash.slice(1)||'all';
-let profile={};try{profile=JSON.parse(lsGet('profile')||'{}')||{}}catch{}
+const initials=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
+const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+
+const S={stations:null,st:null,me:null,users:[],works:[],notifs:[],unread:0,route:'home',dir:'all',filter:'all',q:'',docQ:''};
 const dirOf=id=>DIRS.find(d=>d.id===id);
 const last=w=>{const d=dirOf(w.dir);return d?d.st.length-1:0};
 const isDone=w=>Number(w.stage)>=last(w);
 const isLate=w=>!isDone(w)&&w.due&&w.due<today();
-// Сравнение людей по фамилии: «Иванов И.И.» и «Иванов Иван» — один человек.
-const surname=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е').split(/[\s.,]+/)[0];
-const samePerson=(a,b)=>!!surname(a)&&surname(a)===surname(b);
-const isMine=w=>!!profile.name&&(samePerson(w.owner,profile.name)||(w.history||[]).some(h=>samePerson(h.by,profile.name)));
-const initials=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-const myName=()=>profile.name||lsGet('by')||'';
+const isBoss=u=>!!u&&(u.role==='admin'||u.role==='manager');
+const userById=id=>S.users.find(u=>u.id===id);
+const assigneeName=w=>(w.assignee&&userById(w.assignee)?.name)||w.owner||'';
+const isMine=w=>w.assignee===S.me.id||w.createdBy===S.me.id;
 
-function renderMe(){
-  const n=profile.name;
-  $('#meBtn').innerHTML=n?`<span class="av">${esc(initials(n))}</span><span>${esc(n.split(/\s+/).slice(0,2).join(' '))}</span>`:'<span class="av noone">?</span><span>Профиль</span>';
+/* ---------- сеть ---------- */
+async function call(url,opts={}){
+  let r;try{r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts})}catch{throw new Error('net')}
+  let d={};try{d=await r.json()}catch{}
+  if(d&&Array.isArray(d.works))S.works=d.works;
+  if(r.status===401&&!opts.quiet&&S.me){S.me=null;showAuth(ERR.auth)}
+  if(!r.ok){const e=new Error(d.error||'net');e.status=r.status;throw e}
+  return d;
 }
-function renderKpis(){
-  const open=works.filter(w=>!isDone(w)).length,late=works.filter(isLate).length,done=works.length-open,f=$('#fState').value;
-  const k=(v,n,t,c='')=>`<button class="kpi ${c}" data-f="${v}" aria-pressed="${f===v}"><b>${n}</b>${t}</button>`;
-  $('#kpis').innerHTML=k('all',works.length,'всего работ')+k('open',open,'в процессе')+k('late',late,'просрочено','bad')+k('done',done,'завершено');
+const post=(url,b,o={})=>call(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),...o});
+let toastT;function toast(t){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.append(el)}el.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>el.remove(),3500)}
+
+/* ---------- вход и регистрация ---------- */
+function showAuth(msg){
+  $('#app').hidden=true;$('#authpage').hidden=false;if($('#dlg').open)$('#dlg').close();
+  setTab('in');if(msg)$('#eIn').textContent=msg;
 }
-function renderTiles(){
-  $('#tiles').innerHTML=DIRS.map(d=>{
-    const ws=works.filter(w=>w.dir===d.id),late=ws.filter(isLate).length,open=ws.filter(w=>!isDone(w)).length;
-    const segs=d.st.map((s,i)=>{const c=ws.filter(w=>Number(w.stage)===i).length;return c?`<i title="${esc(s)}: ${c}" style="width:${c/ws.length*100}%;background:${COLORS[Math.round(i*(COLORS.length-1)/(d.st.length-1))]}"></i>`:''}).join('');
-    return `<button class="tile" data-dir="${d.id}" aria-pressed="${sel===d.id}"><span class="ic">${icon(d.id)}</span><h3>${esc(d.name)}</h3><div class="n">${ws.length?`${open} в работе из ${ws.length}`:'Работ нет'}${late?` · <em>${late} просрочено</em>`:''}</div><div class="bar">${segs}</div></button>`}).join('');
+function setTab(t){$('#tabIn').setAttribute('aria-selected',t==='in');$('#tabUp').setAttribute('aria-selected',t==='up');$('#fIn').hidden=t!=='in';$('#fUp').hidden=t!=='up';$('#eIn').textContent='';$('#eUp').textContent=''}
+$('#tabIn').onclick=()=>setTab('in');$('#tabUp').onclick=()=>setTab('up');
+$('#fIn').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),btn=e.target.querySelector('button');btn.disabled=true;
+  try{const d=await post('/api/auth',{action:'login',login:f.get('login'),password:f.get('password')},{quiet:true});e.target.reset();await enter(d)}
+  catch(x){$('#eIn').textContent=errText(x)}finally{btn.disabled=false}};
+$('#fUp').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim(),btn=e.target.querySelector('button.pri');
+  if(f.get('password')!==f.get('password2')){$('#eUp').textContent='Пароли не совпадают.';return}
+  btn.disabled=true;
+  try{const d=await post('/api/auth',{action:'register',name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone'),login:g('login'),password:f.get('password'),adminCode:g('adminCode')},{quiet:true});
+    e.target.reset();
+    if(d.status==='active')await enter(d);
+    else{setTab('in');$('#eIn').innerHTML='<span class="ok-msg">Заявка отправлена. Войти можно после того, как администратор её одобрит.</span>'}}
+  catch(x){$('#eUp').textContent=errText(x)}finally{btn.disabled=false}};
+
+async function enter(d){
+  S.me=d.me;S.unread=d.unread||0;
+  $('#authpage').hidden=true;$('#app').hidden=false;
+  await loadAll();route();
 }
+
+/* ---------- данные ---------- */
+async function loadAll(){
+  const [,u,n]=await Promise.all([call('/api/works'),call('/api/users'),call('/api/notifs')]);
+  if(!S.stations)call('/api/stations',{quiet:true}).then(d=>{S.stations=d;if(S.route==='home')renderStLine()}).catch(()=>{});
+  S.users=u.users||[];S.notifs=n.notifs||[];S.unread=n.unread||0;
+  const meNow=S.users.find(x=>x.id===S.me.id);if(meNow)S.me={...S.me,...meNow};
+  $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+}
+async function refresh(){
+  if(!S.me||$('#dlg').open||document.visibilityState!=='visible')return;
+  try{await loadAll();renderChrome();partial()}catch{}
+}
+
+/* ---------- каркас ---------- */
+function navCounts(){
+  return {tasks:S.works.filter(w=>w.assignee===S.me.id&&!isDone(w)).length,notifs:S.unread,team:S.me.role==='admin'?S.users.filter(u=>u.status==='pending').length:0};
+}
+function renderChrome(){
+  const c=navCounts();
+  const items=['home','stations','tasks','notifs','docs',...(S.me.role==='admin'?['team']:[]),'profile'];
+  $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${S.route===k?'on':''}"${S.route===k?' aria-current="page"':''}>${I(k)}<span>${ROUTES[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
+  $('#meBtn').innerHTML=`<span class="av">${esc(initials(S.me.name))}</span><span class="nm">${esc(S.me.name.split(/\s+/).slice(0,2).join(' '))}</span>`;
+  $('#addBtn').hidden=!isBoss(S.me);
+  document.title=(S.unread?`(${S.unread}) `:'')+'Реестр работ департамента';
+}
+function route(){
+  const h=location.hash.replace(/^#\/?/,'').split('/');
+  let r=h[0]||'home';
+  if(dirOf(r)){S.dir=r;r='home'}                 // старые ссылки вида #ts
+  if(!ROUTES[r]||(r==='team'&&S.me.role!=='admin'))r='home';
+  if(r==='home'&&h[1])S.dir=dirOf(h[1])?h[1]:'all';
+  S.st=r==='stations'&&/^d{3}$/.test(h[1]||'')?h[1]:null;
+  S.route=r;renderChrome();renderView();window.scrollTo(0,0);
+}
+addEventListener('hashchange',()=>{if(S.me)route()});
+$('#meBtn').onclick=()=>{location.hash='#/profile'};
+$('#addBtn').onclick=()=>openNew();
+
+function renderView(){$('#view').onclick=null;$('#view').onchange=null;({home:vHome,stations:vStations,tasks:vTasks,notifs:vNotifs,docs:vDocs,team:vTeam,profile:vProfile})[S.route]()}
+function partial(){
+  if(S.route==='home'){renderKpis();renderTiles();renderHomeList();renderStLine()}
+  else if(S.route==='tasks')vTasks();
+  else if(S.route==='notifs')renderNotifList();
+  else if(S.route==='docs')renderDocList();
+  else if(S.route==='team'&&!$('#view').contains(document.activeElement))vTeam();
+}
+const intro=(title,sub,right='')=>`<section class="wrap intro"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${right}</section>`;
+
+/* ---------- карточка работы ---------- */
 function line(w,dd){
   const n=dd.st.length,s=Math.min(Number(w.stage)||0,n-1),late=isLate(w);
   return `<ol class="line${isDone(w)?' fin':''}" style="--n:${n}" aria-label="Этап ${s+1} из ${n}: ${esc(dd.st[s])}">${dd.st.map((t,i)=>`<li class="${i<s?'done':i===s?'cur'+(late?' bad':''):''}"><span>${esc(t)}</span></li>`).join('')}</ol>
@@ -259,139 +473,258 @@ function duePill(w){
   if(d<=3)return `<span class="pill warn">${d===0?'Срок сегодня':'Осталось '+d+' дн.'} · ${fmt(w.due)}</span>`;
   return `<span class="pill">до ${fmt(w.due)}</span>`;
 }
-function renderList(){
-  const d=dirOf(sel),f=$('#fState').value,q=$('#fText').value.trim().toLowerCase();
-  $('#listTitle').textContent=(f==='mine'?'Мои работы':d?d.name:'Все работы')+(f==='mine'&&d?' · '+d.name:'');
-  let ws=works.filter(w=>!d||w.dir===d.id);
+function card(w,showDir=true){
+  const dd=dirOf(w.dir);if(!dd)return '';
+  const nf=(w.files||[]).length,nc=(w.comments||[]).length,an=assigneeName(w);
+  const bits=[w.object&&esc(w.object),an&&'исполнитель: '+esc(an),w.createdByName&&w.assignee&&'поставил(а): '+esc(w.createdByName)].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
+  return `<article class="work${isLate(w)?' is-late':isDone(w)?' is-done':''}" tabindex="0" data-id="${esc(w.id)}">
+  <div class="wtop"><div>${showDir?`<div class="wdir">${I(dd.id)}${esc(dd.name)}</div>`:''}<div class="wt">${esc(w.title)}</div></div>
+  <div class="pills">${w.assignee===S.me.id&&!isDone(w)?'<span class="pill mine">моё задание</span>':''}${duePill(w)}</div></div>
+  <div class="meta">${bits}${nf?`<span class="cnt" title="Файлы">${I('clip')}${nf}</span>`:''}${nc?`<span class="cnt" title="Комментарии">${I('cmt')}${nc}</span>`:''}</div>
+  ${line(w,dd)}</article>`;
+}
+const sortWorks=ws=>ws.slice().sort((a,b)=>(isLate(b)-isLate(a))||(isDone(a)-isDone(b))||String(a.due||'9').localeCompare(String(b.due||'9')));
+$('#view').addEventListener('click',e=>{const w=e.target.closest('.work');if(w)openWork(w.dataset.id)});
+$('#view').addEventListener('keydown',e=>{const w=e.target.closest('.work');if(w&&(e.key==='Enter'||e.key===' ')&&e.target===w){e.preventDefault();openWork(w.dataset.id)}});
+
+/* ---------- Главная ---------- */
+function vHome(){
+  $('#view').innerHTML=intro('Реестр работ','Где сейчас каждая работа департамента: по направлениям и этапам','<div class="kpis" id="kpis"></div>')+
+  `<section class="band"><div class="wrap"><div class="tiles" id="tiles"></div></div></section>
+  <section class="wrap stwrap"><div class="sthead"><h2>Станции линии</h2><a href="#/stations">Схемы станций и все замечания →</a></div><div id="stl"><div class="mut small">Загрузка станций…</div></div></section>
+  <section class="wrap"><div class="listhead"><h2 id="listTitle">Все работы</h2><div class="filters">
+   <select id="fState" aria-label="Фильтр"><option value="all">Все</option><option value="open">Незакрытые</option><option value="late">Просроченные</option><option value="done">Завершённые</option><option value="mine">Мои</option></select>
+   <input id="fText" type="search" placeholder="Поиск: работа, объект, исполнитель" aria-label="Поиск"></div></div><div class="list" id="hlist"></div></section>`;
+  $('#fState').value=S.filter;$('#fText').value=S.q;
+  $('#fState').onchange=e=>{S.filter=e.target.value;renderKpis();renderHomeList()};
+  $('#fText').oninput=e=>{S.q=e.target.value;renderHomeList()};
+  $('#kpis').onclick=e=>{const k=e.target.closest('.kpi');if(!k)return;S.filter=k.dataset.f;$('#fState').value=S.filter;renderKpis();renderHomeList()};
+  $('#tiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;S.dir=S.dir===t.dataset.dir?'all':t.dataset.dir;history.replaceState(null,'','#/home'+(S.dir==='all'?'':'/'+S.dir));renderTiles();renderHomeList()};
+  renderKpis();renderTiles();renderHomeList();renderStLine();
+}
+function renderStLine(){
+  const el=$('#stl');if(!el||!S.stations)return;
+  const act=p=>p.status!=='done';
+  const sts=S.stations.stations||[];let tot=0,withP=0;
+  el.innerHTML=`<div class="stline"><div class="stline-in">${sts.map(s=>{
+    const ps=(s.problems||[]).filter(act),open=ps.filter(p=>p.status==='open').length;tot+=ps.length;if(ps.length)withP++;
+    return `<a class="stn ${open?'bad':ps.length?'':'ok'}" href="#/stations/${s.id}" title="${esc(s.id+' «'+s.name+'»')}: открыто ${open}, в работе ${ps.length-open}"><span class="c">${ps.length?`<b class="${open?'':'w'}">${ps.length}</b>`:''}</span><span class="d"></span><span class="n">${s.id}</span><span class="nm">${esc(s.name)}</span></a>`}).join('')}</div></div>
+  <div class="stleg"><span><i style="background:var(--red)"></i>есть открытые замечания</span><span><i style="background:var(--amber)"></i>только в работе</span><span><i style="background:var(--lime)"></i>замечаний нет</span><span>· активных замечаний: <b>${tot}</b> на ${withP} из ${sts.length} станций</span></div>`;
+}
+function vStations(){
+  $('#view').innerHTML=`<iframe class="stframe" id="stf" title="Станции линии: схемы и замечания" src="stations.html${S.st?'#'+S.st:''}"></iframe>`;
+}
+function renderKpis(){
+  const ws=S.works,open=ws.filter(w=>!isDone(w)).length,late=ws.filter(isLate).length;
+  const k=(v,n,t,c='')=>`<button class="kpi ${c}" data-f="${v}" aria-pressed="${S.filter===v}"><b>${n}</b>${t}</button>`;
+  $('#kpis').innerHTML=k('all',ws.length,'всего работ')+k('open',open,'в процессе')+k('late',late,'просрочено','bad')+k('done',ws.length-open,'завершено');
+}
+function renderTiles(){
+  $('#tiles').innerHTML=DIRS.map(d=>{
+    const ws=S.works.filter(w=>w.dir===d.id),late=ws.filter(isLate).length,open=ws.filter(w=>!isDone(w)).length;
+    const segs=d.st.map((s,i)=>{const c=ws.filter(w=>Number(w.stage)===i).length;return c?`<i title="${esc(s)}: ${c}" style="width:${c/ws.length*100}%;background:${COLORS[Math.round(i*(COLORS.length-1)/(d.st.length-1))]}"></i>`:''}).join('');
+    return `<button class="tile" data-dir="${d.id}" aria-pressed="${S.dir===d.id}"><span class="ic">${I(d.id)}</span><h3>${esc(d.name)}</h3><div class="n">${ws.length?`${open} в работе из ${ws.length}`:'Работ нет'}${late?` · <em>${late} просрочено</em>`:''}</div><div class="bar">${segs}</div></button>`}).join('');
+}
+function renderHomeList(){
+  const d=dirOf(S.dir),q=S.q.trim().toLowerCase(),f=S.filter;
+  $('#listTitle').textContent=(f==='mine'?'Мои работы':'Все работы')+(d?' · '+d.name:'');
+  let ws=S.works.filter(w=>!d||w.dir===d.id);
   if(f==='open')ws=ws.filter(w=>!isDone(w));if(f==='late')ws=ws.filter(isLate);if(f==='done')ws=ws.filter(isDone);if(f==='mine')ws=ws.filter(isMine);
-  if(q)ws=ws.filter(w=>[w.title,w.object,w.owner].join(' ').toLowerCase().includes(q));
-  ws.sort((a,b)=>(isLate(b)-isLate(a))||(isDone(a)-isDone(b))||String(a.due||'9').localeCompare(String(b.due||'9')));
-  if(!ws.length){
-    const why=f==='mine'&&!profile.name?'Заполните профиль, чтобы видеть свои работы.':works.length?'По этому фильтру работ нет.':'Работ пока нет.'+(canWrite?' Нажмите «+ Новая работа».':'');
-    $('#list').innerHTML=`<div class="empty mut">${why}</div>`;return}
-  $('#list').innerHTML=ws.map(w=>{const dd=dirOf(w.dir);if(!dd)return'';
-    return `<article class="work${isLate(w)?' is-late':isDone(w)?' is-done':''}" tabindex="0" data-id="${esc(w.id)}">
-    <div class="wtop"><div>${d?'':`<div class="wdir">${icon(dd.id)}${esc(dd.name)}</div>`}<div class="wt">${esc(w.title)}</div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${isMine(w)&&f!=='mine'?'<span class="pill mine">моя</span>':''}${duePill(w)}</div></div>
-    <div class="meta">${esc(w.object)}${w.object&&w.owner?' · ':''}${w.owner?'отв.: '+esc(w.owner):''}</div>
-    ${line(w,dd)}</article>`}).join('');
+  if(q)ws=ws.filter(w=>[w.title,w.object,assigneeName(w),w.createdByName].join(' ').toLowerCase().includes(q));
+  $('#hlist').innerHTML=ws.length?sortWorks(ws).map(w=>card(w,!d)).join(''):`<div class="empty">${S.works.length?'По этому фильтру работ нет.':'Работ пока нет.'+(isBoss(S.me)?' Нажмите «+ Новое задание».':'')}</div>`;
 }
-function render(){renderMe();renderKpis();renderTiles();renderList()}
 
+/* ---------- Мои задания ---------- */
+function vTasks(){
+  const mine=sortWorks(S.works.filter(w=>w.assignee===S.me.id));
+  const given=isBoss(S.me)?sortWorks(S.works.filter(w=>w.createdBy===S.me.id&&w.assignee&&w.assignee!==S.me.id)):[];
+  const open=mine.filter(w=>!isDone(w)).length;
+  $('#view').innerHTML=intro('Мои задания',open?`В работе: ${open}`:'Новых заданий нет')+
+  `<section class="wrap"><div class="sec"><h2>Мне поручено</h2><div class="list">${mine.length?mine.map(w=>card(w)).join(''):'<div class="empty">Пока вам ничего не поручено.</div>'}</div></div>
+  ${isBoss(S.me)?`<div class="sec"><h2>Я поручил(а)</h2><div class="list">${given.length?given.map(w=>card(w)).join(''):'<div class="empty">Вы ещё не ставили заданий. Нажмите «+ Новое задание».</div>'}</div></div>`:''}</section>`;
+}
+
+/* ---------- Уведомления ---------- */
+function vNotifs(){
+  $('#view').innerHTML=intro('Уведомления','Новые задания, комментарии и файлы по вашим работам')+`<section class="wrap"><div id="nwrap"></div></section>`;
+  renderNotifList();
+  if(S.unread)setTimeout(async()=>{try{const d=await post('/api/notifs',{});S.notifs=d.notifs;S.unread=d.unread;renderChrome()}catch{}},1200);
+}
+function renderNotifList(){
+  $('#nwrap').innerHTML=S.notifs.length?`<div class="nlist">${S.notifs.map(n=>`<button type="button" class="nitem${n.read?'':' unread'}" data-w="${esc(n.workId||'')}"><span class="dot"></span><span class="tx">${esc(n.text)}</span><time>${fmtDT(n.date)}</time></button>`).join('')}</div>`:'<div class="empty">Уведомлений пока нет.</div>';
+  $('#nwrap').onclick=e=>{const b=e.target.closest('.nitem');if(!b)return;if(b.dataset.w)openWork(b.dataset.w);else if(S.me.role==='admin'&&/заявк/i.test(b.textContent))location.hash='#/team'};
+}
+
+/* ---------- Документы ---------- */
+const fileUrl=(w,f)=>`/api/files?work=${enc(w.id)}&file=${enc(f.id)}`;
+const isImg=f=>/^image\/(jpeg|png|webp|gif)$/.test(f.type);
+function vDocs(){
+  $('#view').innerHTML=intro('Документы','Все файлы и фото, прикреплённые к заданиям')+
+  `<section class="wrap"><div class="listhead" style="margin-top:0"><h2>Файлы</h2><div class="filters"><input id="dq" type="search" placeholder="Поиск: файл, задание, кто загрузил" aria-label="Поиск по документам"></div></div><div id="dwrap"></div></section>`;
+  $('#dq').value=S.docQ;$('#dq').oninput=e=>{S.docQ=e.target.value;renderDocList()};
+  renderDocList();
+}
+function renderDocList(){
+  const q=S.docQ.trim().toLowerCase();
+  let rows=[];S.works.forEach(w=>(w.files||[]).forEach(f=>rows.push({w,f})));
+  if(q)rows=rows.filter(({w,f})=>[f.name,w.title,f.by].join(' ').toLowerCase().includes(q));
+  rows.sort((a,b)=>String(b.f.date).localeCompare(String(a.f.date)));
+  $('#dwrap').innerHTML=rows.length?`<div class="nlist">${rows.map(({w,f})=>`<div class="drow"><div class="thumb">${isImg(f)?`<img loading="lazy" src="${fileUrl(w,f)}" alt="">`:I('file')}</div>
+   <div><div class="dname">${esc(f.name)}</div><div class="meta"><span><a href="#" data-open="${esc(w.id)}">${esc(w.title)}</a></span><span>${esc(f.by)}</span><span>${fmtDT(f.date)}</span><span>${fmtSize(f.size)}</span></div></div>
+   <a class="dl" href="${fileUrl(w,f)}&dl=1" download="${esc(f.name)}">${I('down')}Скачать</a></div>`).join('')}</div>`:`<div class="empty">${q?'Ничего не найдено.':'Файлов пока нет. Их прикрепляют исполнители в карточке задания.'}</div>`;
+  $('#dwrap').onclick=e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();openWork(a.dataset.open)}};
+}
+
+/* ---------- Сотрудники (админ) ---------- */
+function vTeam(){
+  const pend=S.users.filter(u=>u.status==='pending'),act=S.users.filter(u=>u.status==='active'),blk=S.users.filter(u=>u.status==='blocked');
+  const who=u=>`<div><b>${esc(u.name)}</b> ${u.status==='active'?`<span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span>`:''}<div class="meta">${[u.pos,u.unit,u.login&&'логин: '+u.login,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>`;
+  $('#view').innerHTML=intro('Сотрудники','Одобряйте заявки и назначайте роли: руководители могут ставить задания')+`<section class="wrap">
+  <div class="sec"><h2>Заявки на регистрацию${pend.length?` · ${pend.length}`:''}</h2>${pend.length?`<div class="nlist">${pend.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
+    <div class="uacts"><button class="pri" data-a="approve" data-r="employee" data-id="${u.id}">Одобрить</button><button data-a="approve" data-r="manager" data-id="${u.id}">Как руководителя</button><button class="danger" data-a="delete" data-id="${u.id}">Отклонить</button></div></div>`).join('')}</div>`:'<div class="empty">Новых заявок нет.</div>'}</div>
+  <div class="sec"><h2>Активные · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
+    <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}</div></div>`).join('')}</div></div>
+  ${blk.length?`<div class="sec"><h2>Заблокированные</h2><div class="nlist">${blk.map(u=>`<div class="urow"><span class="av" style="background:var(--line2)">${esc(initials(u.name))}</span>${who(u)}<div class="uacts"><button data-a="unblock" data-id="${u.id}">Разблокировать</button><button class="danger" data-a="delete" data-id="${u.id}">Удалить</button></div></div>`).join('')}</div></div>`:''}
+  </section>`;
+  const act2=async(el,b)=>{el.disabled=true;try{const d=await post('/api/users',b);S.users=d.users;renderChrome();vTeam();toast('Сохранено')}catch(x){toast(errText(x));el.disabled=false}};
+  $('#view').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+    if((b.dataset.a==='delete'||b.dataset.a==='block')&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно?';return}
+    act2(b,{action:b.dataset.a,id:b.dataset.id,role:b.dataset.r})};
+  $('#view').onchange=e=>{const s=e.target.closest('select[data-a=role]');if(s)act2(s,{action:'role',id:s.dataset.id,role:s.value})};
+}
+
+/* ---------- Профиль ---------- */
+function vProfile(){
+  const me=S.me,mine=S.works.filter(w=>w.assignee===me.id),open=mine.filter(w=>!isDone(w)).length,late=mine.filter(isLate).length;
+  $('#view').innerHTML=intro('Профиль','')+`<section class="wrap"><div class="cards2">
+  <div class="panel"><div class="phero"><span class="av big">${esc(initials(me.name))}</span><div><h2 style="color:var(--ink)">${esc(me.name)}</h2><div class="meta"><span class="role ${me.role==='admin'?'admin':''}">${ROLE[me.role]}</span><span>логин: ${esc(me.login||'')}</span></div></div></div>
+   <div class="facts"><div><span>Мои задания</span>${mine.length}</div><div><span>В работе</span>${open}</div><div><span>Просрочено</span>${late}</div></div>
+   <button type="button" id="logout">Выйти из аккаунта</button></div>
+  <form class="panel" id="pf"><h2>Мои данные</h2>
+   <label class="f">ФИО<input name="name" value="${esc(me.name)}" required minlength="3"></label>
+   <div class="row"><label class="f">Должность<input name="pos" value="${esc(me.pos)}"></label><label class="f">Служба / отдел<input name="unit" value="${esc(me.unit)}"></label></div>
+   <label class="f">Телефон<input name="phone" type="tel" value="${esc(me.phone||'')}"></label>
+   <div class="err" id="pfE"></div><div class="acts"><button class="pri">Сохранить</button></div></form>
+  <form class="panel" id="pw"><h2>Смена пароля</h2>
+   <label class="f">Текущий пароль<input name="o" type="password" autocomplete="current-password" required></label>
+   <label class="f">Новый пароль (не короче 8)<input name="n" type="password" autocomplete="new-password" required minlength="8"></label>
+   <label class="f">Повторите новый<input name="n2" type="password" autocomplete="new-password" required minlength="8"></label>
+   <div class="err" id="pwE"></div><div class="acts"><button class="pri">Сменить пароль</button></div></form>
+  </div></section>`;
+  $('#logout').onclick=async()=>{try{await post('/api/auth',{action:'logout'},{quiet:true})}catch{}S.me=null;showAuth()};
+  $('#pf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
+    try{const d=await post('/api/auth',{action:'profile',name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone')});S.me={...S.me,...d.me};renderChrome();toast('Данные сохранены');vProfile()}catch(x){$('#pfE').textContent=errText(x)}};
+  $('#pw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
+    if(f.get('n')!==f.get('n2')){$('#pwE').textContent='Новые пароли не совпадают.';return}
+    try{await post('/api/auth',{action:'password',oldPassword:f.get('o'),newPassword:f.get('n')});e.target.reset();$('#pwE').textContent='';toast('Пароль изменён')}catch(x){$('#pwE').textContent=errText(x)}};
+}
+
+/* ---------- окно задания ---------- */
+function showDlg(){if(!$('#dlg').open)$('#dlg').showModal()}
+function userOptions(sel){
+  return '<option value="">— не назначен —</option>'+S.users.filter(u=>!u.status||u.status==='active').slice().sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(u=>`<option value="${u.id}" ${u.id===sel?'selected':''}>${esc(u.name)}${u.pos?' — '+esc(u.pos):''}</option>`).join('');
+}
 function openWork(id){
-  const w=works.find(x=>x.id===id);if(!w)return;const d=dirOf(w.dir);if(!d)return;
-  const hist=(Array.isArray(w.history)?w.history:[]).slice().reverse().map(h=>`<li><b>${fmt(h.date)}</b> — ${esc(d.st[h.stage]??'')}${h.by?' · '+esc(h.by):''}${h.note?'<br>'+esc(h.note):''}</li>`).join('')||'<li class="mut">История пуста</li>';
-  $('#frm').innerHTML=`<div><div class="wdir">${icon(d.id)}${esc(d.name)}</div><h2>${esc(w.title)}</h2></div>
-  <div class="meta">${esc(w.object)}${w.owner?' · отв.: '+esc(w.owner):''} ${duePill(w)}</div>
+  const w=S.works.find(x=>x.id===id);if(!w){toast('Работа не найдена — возможно, её удалили');return}
+  const d=dirOf(w.dir);if(!d)return;
+  const me=S.me,mine=w.assignee===me.id,boss=isBoss(me),canStage=mine||boss;
+  const canDel=me.role==='admin'||w.createdBy===me.id||(boss&&!w.createdBy);
+  const an=assigneeName(w),files=w.files||[],cmts=w.comments||[];
+  const hist=(w.history||[]).slice().reverse().map(h=>`<li><b>${fmt(h.date)}</b> — ${esc(d.st[h.stage]??'')}${h.by?' · '+esc(h.by):''}${h.note?'<br>'+esc(h.note):''}</li>`).join('')||'<li class="mut">История пуста</li>';
+  $('#frm').innerHTML=`<div><div class="wdir">${I(d.id)}${esc(d.name)}</div><h2>${esc(w.title)}</h2></div>
+  <div class="facts"><div><span>Исполнитель</span>${an?esc(an):'не назначен'}</div><div><span>Поставил(а)</span>${esc(w.createdByName||'—')}</div><div><span>Объект</span>${esc(w.object||'—')}</div><div><span>Срок</span>${w.due?fmt(w.due):'—'} ${isLate(w)?'<b style="color:var(--red)">просрочено</b>':''}</div></div>
   ${line(w,d)}
-  ${w.desc?`<div>${esc(w.desc)}</div>`:''}
-  ${canWrite?`<div class="row"><label>Новый этап<select name="stage">${d.st.map((t,i)=>`<option value="${i}" ${i===Number(w.stage)?'selected':''}>${i+1}. ${esc(t)}</option>`).join('')}</select></label><label>Кто обновляет<input name="by" autocomplete="name"></label></div><label>Комментарий<textarea name="note" rows="2"></textarea></label>`:''}
-  <div><b>История</b><ul class="hist">${hist}</ul></div><div class="err" id="err"></div>
-  <div class="acts">${canWrite?'<button type="button" data-act="del">Удалить</button>':''}<button type="button" data-act="close">Закрыть</button>${canWrite?'<button class="pri">Сохранить</button>':''}</div>`;
-  if($('#frm [name=by]'))$('#frm [name=by]').value=myName();
-  $('#frm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),stage=Number(fd.get('stage')),note=String(fd.get('note')||'').trim(),by=String(fd.get('by')||'').trim();
-    if(stage===Number(w.stage)&&!note){$('#dlg').close();return}
-    try{if(!profile.name)lsSet('by',by);await api({action:'update',id:w.id,stage,by,note});$('#dlg').close()}catch(x){fail(x)}};
-  bindBtns(w);$('#dlg').showModal();
-}
-function bindBtns(w){$('#frm').querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
-  const a=b.dataset.act;
-  if(a==='close')return $('#dlg').close();
-  if(a==='mine'){$('#fState').value='mine';sel='all';history.replaceState(null,'',location.pathname);$('#dlg').close();render();return}
-  if(a==='del'){if(b.dataset.sure){try{await api({action:'delete',id:w.id});$('#dlg').close()}catch(x){fail(x)}}else{b.dataset.sure=1;b.textContent='Точно удалить?'}}})}
-function fail(x){const m=x&&x.message;$('#err').textContent=
-  m==='auth'?'Нет прав на изменение: войдите с паролем сотрудника.':
-  m==='notfound'?'Эту работу уже удалил другой сотрудник. Список обновлён.':
-  m==='busy'?'Сейчас сохраняют сразу несколько человек. Подождите пару секунд и нажмите ещё раз.':
-  m==='storage'?'Хранилище временно недоступно, данные не изменены. Попробуйте через минуту.':
-  'Не удалось сохранить, проверьте интернет и попробуйте ещё раз.'}
+  ${w.desc?`<div style="white-space:pre-wrap">${esc(w.desc)}</div>`:''}
 
+  <div><h3>Документы и фото${files.length?' · '+files.length:''}</h3>
+   ${files.length?`<div class="fgrid">${files.map(f=>`<div class="fitem"><a class="pv" href="${fileUrl(w,f)}" target="_blank" rel="noopener">${isImg(f)?`<img loading="lazy" src="${fileUrl(w,f)}" alt="${esc(f.name)}">`:I('file')}</a>
+     <div class="fn" title="${esc(f.name)}">${esc(f.name)}</div><div class="fm">${esc(f.by)} · ${fmtSize(f.size)}</div>
+     <div class="fa"><a href="${fileUrl(w,f)}&dl=1" download="${esc(f.name)}">${I('down')}Скачать</a>${f.uid===me.id||me.role==='admin'?`<button type="button" data-act="fdel" data-f="${esc(f.id)}" aria-label="Удалить файл">${I('x')}</button>`:''}</div></div>`).join('')}</div>`:'<div class="mut small">Файлов пока нет.</div>'}
+   ${mine?`<div class="upl" style="margin-top:10px"><label>${I('clip')}Прикрепить документы или фото<input type="file" id="fin" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar,.dwg"></label><span class="mut small" id="upS">До 4 МБ на файл, фото сожмутся автоматически</span></div>`:''}
+  </div>
+
+  <div><h3>Комментарии${cmts.length?' · '+cmts.length:''}</h3>
+   ${cmts.length?`<div class="clist">${cmts.map(c=>`<div class="cmt"><b>${esc(c.by)}</b><time>${fmtDT(c.date)}</time><p>${esc(c.text)}</p></div>`).join('')}</div>`:'<div class="mut small">Комментариев пока нет.</div>'}
+   ${mine?`<div style="display:grid;gap:8px;margin-top:10px"><textarea id="ctext" rows="2" placeholder="Комментарий для руководителя"></textarea><div class="acts"><button type="button" class="pri" data-act="cmt">Отправить комментарий</button></div></div>`:''}
+  </div>
+  ${!mine?`<div class="lockn">${I('lock')}<span>Комментарии и файлы добавляет только исполнитель${an?' — '+esc(an):''}. Остальные могут смотреть и скачивать.</span></div>`:''}
+
+  ${canStage?`<div><h3>Этап</h3><div class="row"><label class="f">Новый этап<select name="stage">${d.st.map((t,i)=>`<option value="${i}" ${i===Number(w.stage)?'selected':''}>${i+1}. ${esc(t)}</option>`).join('')}</select></label><label class="f">Пояснение (в историю)<input name="note"></label></div>
+   <div class="acts" style="margin-top:8px"><button class="pri">Сохранить этап</button></div></div>`:''}
+  ${boss?`<div><h3>Управление</h3><div class="row"><label class="f">Исполнитель<select id="asg">${userOptions(w.assignee)}</select></label></div>
+   <div class="acts" style="margin-top:8px"><button type="button" data-act="asg">Назначить</button><button type="button" data-act="edit">Изменить задание</button></div></div>`:''}
+  <details class="hx"><summary>История</summary><ul class="hist">${hist}</ul></details>
+  <div class="err" id="err"></div>
+  <div class="acts">${canDel?'<button type="button" class="danger" data-act="del">Удалить</button>':''}<button type="button" data-act="close">Закрыть</button></div>`;
+
+  const err=t=>{$('#err').textContent=t};
+  const redo=()=>{renderChrome();partial();if(S.works.some(x=>x.id===id))openWork(id);else $('#dlg').close()};
+  $('#frm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
+    try{await post('/api/works',{action:'update',id,stage:Number(f.get('stage')),note:String(f.get('note')||'').trim()});toast('Этап сохранён');redo()}catch(x){err(errText(x));if(x.message==='notfound')redo()}};
+  $('#frm').querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    const a=b.dataset.act;
+    if(a==='close')return $('#dlg').close();
+    try{
+      if(a==='cmt'){const t=$('#ctext').value.trim();if(!t)return;b.disabled=true;await post('/api/works',{action:'comment',id,text:t});toast('Комментарий отправлен');redo()}
+      if(a==='asg'){await post('/api/works',{action:'assign',id,assignee:$('#asg').value||null});toast('Исполнитель назначен');redo()}
+      if(a==='edit')openEdit(w);
+      if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить задание?';return}await post('/api/works',{action:'delete',id});toast('Удалено');$('#dlg').close();renderChrome();partial()}
+      if(a==='fdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Удалить?';return}await call(`/api/files?action=delete&work=${enc(id)}&file=${enc(b.dataset.f)}`,{method:'POST'});redo()}
+    }catch(x){b.disabled=false;err(errText(x))}});
+  const fin=$('#fin');if(fin)fin.onchange=()=>uploadFiles(w,[...fin.files]).then(redo);
+  showDlg();
+}
+async function shrink(file){
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const k=Math.min(1,2200/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',.85));
+}
+async function uploadFiles(w,files){
+  const st=t=>{const el=$('#upS');if(el)el.textContent=t};let ok=0;const bad=[];
+  for(const f of files){
+    let blob=f,name=f.name;
+    if(/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)&&f.size>1.2e6){try{blob=await shrink(f);name=name.replace(/\.[^.]+$/,'')+'.jpg'}catch{}}
+    if(blob.size>MAXF){bad.push(`«${name}» больше 4 МБ`);continue}
+    st(`Загрузка «${name}»…`);
+    try{await call(`/api/files?work=${enc(w.id)}&name=${enc(name)}`,{method:'POST',headers:{'content-type':blob.type||'application/octet-stream'},body:blob});ok++}
+    catch(x){bad.push(`«${name}»: ${errText(x)}`)}
+  }
+  toast(bad.length?`Не загружено: ${bad.join('; ')}`:`Загружено файлов: ${ok}`);
+}
 function openNew(){
-  const d0=dirOf(sel)||DIRS[0];
-  $('#owners').innerHTML=[...new Set([profile.name,...works.map(w=>w.owner)].filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('');
-  $('#frm').innerHTML=`<h2>Новая работа</h2>
-  <label>Направление<select name="dir">${DIRS.map(d=>`<option value="${d.id}" ${d.id===d0.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
-  <label>Название работы<input name="title" required></label>
-  <div class="row"><label>Объект<input name="object" placeholder="Станция, депо, участок эстакады"></label><label>Ответственный<input name="owner" list="owners"></label></div>
-  <div class="row"><label>Срок<input name="due" type="date"></label><label>Кто вносит<input name="by"></label></div>
-  <label>Описание<textarea name="desc" rows="3"></textarea></label><div class="err" id="err"></div>
-  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Добавить</button></div>`;
-  $('#frm [name=by]').value=myName();
-  const nid=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-  $('#frm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),g=k=>String(fd.get(k)||'').trim();
-    try{if(!profile.name)lsSet('by',g('by'));await api({action:'add',id:nid,dir:g('dir'),title:g('title'),object:g('object'),owner:g('owner'),due:g('due'),desc:g('desc'),by:g('by')});$('#dlg').close()}catch(x){fail(x)}};
-  bindBtns({});$('#dlg').showModal();
+  const d0=dirOf(S.dir)||DIRS[0],nid=newId();
+  $('#frm').innerHTML=`<h2>Новое задание</h2>
+  <label class="f">Направление<select name="dir">${DIRS.map(d=>`<option value="${d.id}" ${d.id===d0.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
+  <label class="f">Что сделать<input name="title" required maxlength="200"></label>
+  <div class="row"><label class="f">Исполнитель<select name="assignee">${userOptions('')}</select></label><label class="f">Срок<input name="due" type="date"></label></div>
+  <label class="f">Объект<input name="object" placeholder="Станция, депо, участок эстакады"></label>
+  <label class="f">Описание<textarea name="desc" rows="3"></textarea></label>
+  <div class="mut small">Исполнитель получит уведомление. Комментарии, документы и фото к заданию сможет добавлять только он.</div>
+  <div class="err" id="err"></div>
+  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Поставить задание</button></div>`;
+  $('#frm [data-act=close]').onclick=()=>$('#dlg').close();
+  $('#frm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
+    try{await post('/api/works',{action:'add',id:nid,dir:g('dir'),title:g('title'),assignee:g('assignee')||null,due:g('due'),object:g('object'),desc:g('desc')});$('#dlg').close();toast('Задание поставлено');renderChrome();partial()}catch(x){$('#err').textContent=errText(x)}};
+  showDlg();
+}
+function openEdit(w){
+  $('#frm').innerHTML=`<h2>Изменить задание</h2>
+  <label class="f">Что сделать<input name="title" required maxlength="200" value="${esc(w.title)}"></label>
+  <div class="row"><label class="f">Объект<input name="object" value="${esc(w.object||'')}"></label><label class="f">Срок<input name="due" type="date" value="${esc(w.due||'')}"></label></div>
+  <label class="f">Описание<textarea name="desc" rows="4">${esc(w.desc||'')}</textarea></label><div class="err" id="err"></div>
+  <div class="acts"><button type="button" data-act="back">Назад</button><button class="pri">Сохранить</button></div>`;
+  $('#frm [data-act=back]').onclick=()=>openWork(w.id);
+  $('#frm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
+    try{await post('/api/works',{action:'edit',id:w.id,title:g('title'),object:g('object'),due:g('due'),desc:g('desc')});toast('Сохранено');renderChrome();partial();openWork(w.id)}catch(x){$('#err').textContent=errText(x)}};
 }
 
-function openProfile(){
-  const p=profile,n=p.name||'';
-  const mine=n?works.filter(isMine):[],openM=mine.filter(w=>!isDone(w)).length,lateM=mine.filter(isLate).length;
-  const upd=[];if(n)works.forEach(w=>(w.history||[]).forEach(h=>{if(samePerson(h.by,n))upd.push({w,h})}));
-  upd.sort((a,b)=>String(b.h.date).localeCompare(String(a.h.date)));
-  $('#frm').innerHTML=`<div class="phead"><span class="av big${n?'':' noone'}" style="${n?'':'background:var(--line);color:var(--mut)'}">${n?esc(initials(n)):'?'}</span>
-    <div><h2>${n?esc(n):'Мой профиль'}</h2><div class="meta">${esc([p.pos,p.unit].filter(Boolean).join(' · '))||'Заполните — имя будет подставляться само, и появится фильтр «Мои работы»'}</div></div></div>
-  ${n?`<div class="pstats"><div><b>${mine.length}</b>моих работ</div><div><b>${openM}</b>в процессе</div><div class="${lateM?'bad':''}"><b>${lateM}</b>просрочено</div></div>`:''}
-  <label>ФИО<input name="name" value="${esc(n)}" required autocomplete="name" placeholder="Фамилия Имя Отчество"></label>
-  <div class="row"><label>Должность<input name="pos" value="${esc(p.pos||'')}" autocomplete="organization-title"></label><label>Служба / отдел<input name="unit" value="${esc(p.unit||'')}"></label></div>
-  <label>Телефон<input name="phone" type="tel" value="${esc(p.phone||'')}" autocomplete="tel"></label>
-  ${upd.length?`<div><b>Мои последние обновления</b><ul class="hist">${upd.slice(0,5).map(({w,h})=>`<li><b>${fmt(h.date)}</b> · ${esc(w.title)}<br><span class="mut">${esc(dirOf(w.dir)?.st[h.stage]??'')}${h.note?' — '+esc(h.note):''}</span></li>`).join('')}</ul></div>`:''}
-  <div class="mut small">Профиль хранится только в этом браузере. «Мои работы» — где вы ответственный или вносили изменения (сравнение по фамилии).</div>
-  <div class="acts">${n?'<button type="button" data-act="clear">Очистить</button><button type="button" data-act="mine">Мои работы</button>':''}<button type="button" data-act="close">Закрыть</button><button class="pri">Сохранить</button></div>`;
-  $('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),g=k=>String(fd.get(k)||'').trim().slice(0,120);
-    profile={name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone')};lsSet('profile',JSON.stringify(profile));lsSet('by',profile.name);$('#dlg').close();render()};
-  bindBtns({});
-  const c=$('#frm [data-act=clear]');if(c)c.onclick=()=>{profile={};lsSet('profile',null);if($('#fState').value==='mine')$('#fState').value='all';$('#dlg').close();render()};
-  $('#dlg').showModal();
-}
-
-$('#tiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;sel=sel===t.dataset.dir?'all':t.dataset.dir;if(sel==='all')history.replaceState(null,'',location.pathname);else location.hash=sel;render()};
-$('#kpis').onclick=e=>{const k=e.target.closest('.kpi');if(!k)return;$('#fState').value=k.dataset.f;render()};
-$('#list').onclick=e=>{const w=e.target.closest('.work');if(w)openWork(w.dataset.id)};
-$('#list').onkeydown=e=>{const w=e.target.closest('.work');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWork(w.dataset.id)}};
-$('#fState').onchange=()=>{renderKpis();renderList()};$('#fText').oninput=renderList;$('#addBtn').onclick=openNew;$('#meBtn').onclick=openProfile;
-addEventListener('hashchange',()=>{sel=location.hash.slice(1)||'all';render()});
-render();
-
-async function load(){
-  const r=await fetch('/api/works',{headers:{'x-key':key},cache:'no-store'});
-  if(r.status===401)throw new Error('auth');
-  if(r.status===503)throw new Error('storage');
-  if(!r.ok)throw new Error('net');
-  const d=await r.json();works=d.works||[];canWrite=d.role==='edit';
-  // Сохранённый пароль больше не подходит (его сменили) — забываем его.
-  if(key&&!d.keyOk){key='';lsSet('key',null)}
-  // Кнопка входа не нужна, только если пароли не заданы вовсе (без пароля уже можно менять).
-  $('#addBtn').hidden=!canWrite;$('#outBtn').hidden=canWrite&&!key;$('#outBtn').textContent=key?'Выйти':'Вход для сотрудников';
-  $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(canWrite?' · режим сотрудника':' · режим просмотра');
-  render();
-  return d;
-}
-async function api(body){
-  const r=await fetch('/api/works',{method:'POST',headers:{'content-type':'application/json','x-key':key},body:JSON.stringify(body)});
-  const d=await r.json().catch(()=>({}));
-  if(Array.isArray(d.works)){works=d.works;render()}
-  if(r.status===401)throw new Error('auth');
-  if(r.status===404)throw new Error('notfound');
-  if(r.status===409)throw new Error('busy');
-  if(r.status===503)throw new Error('storage');
-  if(!r.ok)throw new Error('net');
-}
-function login(msg){
-  $('#frm').innerHTML=`<h2>Вход в реестр</h2><div class="mut">Введите пароль, который вам выдали.</div>
-  <label>Пароль<input name="k" type="password" autocomplete="current-password" required></label><div class="err" id="err">${esc(msg||'')}</div>
-  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Войти</button></div>`;
-  bindBtns({});
-  $('#frm').onsubmit=async e=>{e.preventDefault();key=String(new FormData(e.target).get('k')||'').trim();
-    // Подходит и пароль сотрудника, и пароль только на просмотр.
-    try{const d=await load();if(!d.keyOk){$('#err').textContent='Неверный пароль.';return}lsSet('key',key);$('#dlg').close()}catch(x){key='';$('#err').textContent=x.message==='auth'?'Неверный пароль.':'Нет связи с сервером.'}};
-  $('#dlg').showModal();
-}
-$('#outBtn').onclick=()=>{if(!key)return login();lsSet('key',null);key='';load().catch(()=>login())};
+/* ---------- запуск ---------- */
 (async()=>{
-  key=lsGet('key')||'';
-  try{await load()}catch(x){if(x.message==='auth')login();else $('#note').textContent='Нет связи с сервером. Попробуйте обновить страницу.'}
-  // Автообновление для всех, пока вкладка открыта и не открыто окно.
-  setInterval(()=>{if(!$('#dlg').open&&document.visibilityState==='visible')load().catch(()=>{})},30000);
+  try{const d=await call('/api/auth',{quiet:true});await enter(d)}
+  catch(x){showAuth(x.message==='auth'?'':errText(x))}
+  setInterval(refresh,30000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
 })();
 }
 </script>
