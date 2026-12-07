@@ -167,6 +167,22 @@ table.rooms{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
 .rooms tr.g td{background:var(--paper);font-weight:600;color:var(--blue-d)}
 .rooms .nt{font-size:12.5px;color:var(--mut)}
 .tblwrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.viewer{border:1px solid var(--line);border-radius:var(--r);background:#fff;overflow:hidden}
+.vtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--line);background:var(--paper)}
+.vtools button{min-height:34px;min-width:38px;padding:0 10px;font-size:16px}
+.vtools .dl{min-height:34px}
+.vsvg{display:block;width:100%;height:auto;max-height:78vh;cursor:grab;touch-action:none;background:#fff}
+.vsvg.drag{cursor:grabbing}
+.vs{fill:rgba(58,129,173,.18);stroke:var(--blue);stroke-width:2;cursor:pointer;vector-effect:non-scaling-stroke}
+.vs:hover{fill:rgba(58,129,173,.35)}
+.vs.on{fill:rgba(189,214,63,.55);stroke:var(--lime-d);stroke-width:4}
+.bgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:12px;align-items:start}
+@media (max-width:980px){.bgrid{grid-template-columns:1fr}}
+.rlist{max-height:72vh}
+.rlist tr[data-ri]{cursor:pointer}
+.rlist tr[data-ri]:hover td{background:var(--paper)}
+.rlist tr.onplan td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.rlist tr.sel td{background:var(--lime-soft)!important}
 .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .plan{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;display:flex;flex-direction:column}
 .plan img{width:100%;height:190px;object-fit:contain;background:#fff;border-bottom:1px solid var(--line)}
@@ -581,37 +597,71 @@ function vStations(){
 /* ---------- Депо ---------- */
 const depImg=f=>'/api/depot?img='+enc(f);
 async function vDepot(){
-  $('#view').innerHTML=intro('Депо','Электродепо LRT — наш офис. Здания, этажи и помещения по эскизному проекту')+'<section class="wrap" id="dep"><div class="mut">Загрузка…</div></section>';
+  $('#view').innerHTML=intro('Депо','Электродепо LRT — наш офис. Генплан, здания, этажи и помещения по эскизному проекту')+'<section class="wrap" id="dep"><div class="mut">Загрузка…</div></section>';
   if(!S.depot){try{S.depot=await call('/api/depot')}catch(x){$('#dep').innerHTML='<div class="empty">'+esc(errText(x))+'</div>';return}}
   if(S.route!=='depot')return;
   renderDepot();
+}
+/* просмотр чертежа: перетаскивание, масштаб кнопками / Ctrl+колесо / двойной щелчок, точки-помещения */
+function mountViewer(box,{src,w,h,spots=[],onSpot,label='Чертёж'}){
+  box.innerHTML=`<div class="vtools"><button type="button" data-z="1" title="Приблизить">+</button><button type="button" data-z="-1" title="Отдалить">−</button><button type="button" data-z="0" title="Весь чертёж">⟲</button><a class="dl" href="${src}" target="_blank" rel="noopener">Открыть файл</a><span class="mut small">тащите мышью · Ctrl+колесо · двойной щелчок</span></div>
+  <svg class="vsvg" viewBox="0 0 ${w} ${h}" style="aspect-ratio:${w}/${h}" role="img" aria-label="${esc(label)}"><image href="${src}" width="${w}" height="${h}"/>${spots.map((s,i)=>s.w?`<rect class="vs" data-i="${i}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6"><title>${esc(s.label)}</title></rect>`:`<circle class="vs" data-i="${i}" cx="${s.x}" cy="${s.y}" r="${Math.max(7,w/160)}"><title>${esc(s.label)}</title></circle>`).join('')}</svg>`;
+  const svg=box.querySelector('svg');let V={x:0,y:0,w,h};
+  const set=()=>svg.setAttribute('viewBox',`${V.x} ${V.y} ${V.w} ${V.h}`);
+  const clamp=()=>{V.x=Math.max(0,Math.min(w-V.w,V.x));V.y=Math.max(0,Math.min(h-V.h,V.y))};
+  const zoom=(f,cx,cy)=>{if(f===0){V={x:0,y:0,w,h}}else{const nw=Math.min(w,Math.max(w/14,V.w/f)),k=nw/V.w;cx??=V.x+V.w/2;cy??=V.y+V.h/2;V.x=cx-(cx-V.x)*k;V.y=cy-(cy-V.y)*k;V.w=nw;V.h*=k}clamp();set()};
+  const pt=e=>{const r=svg.getBoundingClientRect();return{x:V.x+(e.clientX-r.left)/r.width*V.w,y:V.y+(e.clientY-r.top)/r.height*V.h}};
+  box.querySelector('.vtools').onclick=e=>{const b=e.target.closest('[data-z]');if(b){const z=+b.dataset.z;zoom(z===0?0:z>0?1.6:1/1.6)}};
+  let d0=null;
+  svg.addEventListener('pointerdown',e=>{if(e.target.closest('.vs'))return;d0={cx:e.clientX,cy:e.clientY,x:V.x,y:V.y,r:svg.getBoundingClientRect()};svg.setPointerCapture(e.pointerId);svg.classList.add('drag')});
+  svg.addEventListener('pointermove',e=>{if(!d0)return;V.x=d0.x-(e.clientX-d0.cx)/d0.r.width*V.w;V.y=d0.y-(e.clientY-d0.cy)/d0.r.height*V.h;clamp();set()});
+  const up=()=>{d0=null;svg.classList.remove('drag')};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const p=pt(e);zoom(e.deltaY<0?1.25:.8,p.x,p.y)},{passive:false});
+  svg.addEventListener('dblclick',e=>{const p=pt(e);zoom(1.7,p.x,p.y)});
+  svg.addEventListener('click',e=>{const s=e.target.closest('.vs');if(s&&onSpot)onSpot(+s.dataset.i)});
+  return{
+    mark(i){svg.querySelectorAll('.vs').forEach(n=>n.classList.toggle('on',+n.dataset.i===i))},
+    focus(i){const s=spots[i];if(!s)return;const cx=s.x+(s.w||0)/2,cy=s.y+(s.h||0)/2;V.w=Math.min(w,w/3);V.h=V.w*h/w;V.x=cx-V.w/2;V.y=cy-V.h/2;clamp();set();this.mark(i)}
+  };
 }
 function renderDepot(){
   const D=S.depot,el=$('#dep');if(!el)return;
   const num=s=>parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'))||0;
   const sum=(D.summary||[]).slice(1).filter(r=>/^\d+$/.test(r[0]));
   const b=D.buildings.find(x=>x.n===S.bld);
-  el.innerHTML=`<p class="mut" style="margin-top:0">${esc(D.location)} ${esc(D.intro[2]||'')}</p>
-  <div class="sec" style="margin-top:0"><h2>Здания депо</h2><div class="blds">${D.buildings.map(x=>{const r=sum.find(s=>s[0]==x.n)||[];return `<button type="button" class="bld" data-b="${x.n}" aria-pressed="${S.bld===x.n}"><span class="no">${x.n} · лист ${esc(r[2]||'')}</span><b>${esc(x.name)}</b><span class="mut small">${x.floors.length} ${x.floors.length===1?'уровень':'уровня/этажей'} · ${esc(r[4]||'')} помещ. · ${esc(r[5]||'')} м²</span></button>`}).join('')}</div>
+  el.innerHTML=`<p class="mut" style="margin-top:0">${esc(D.location)}</p>
+  <div class="sec" style="margin-top:0"><h2>Генплан депо</h2><div class="mut small" style="margin:-6px 0 8px">Нажмите на здание на генплане или в списке ниже — откроются его этажи и помещения.</div><div id="gpv" class="viewer"></div></div>
+  <div class="sec"><h2>Здания депо</h2><div class="blds">${D.buildings.map(x=>{const r=sum.find(s=>s[0]==x.n)||[];return `<button type="button" class="bld" data-b="${x.n}" aria-pressed="${S.bld===x.n}"><span class="no">${x.n} · лист ${esc(r[2]||'')}</span><b>${esc(x.name)}</b><span class="mut small">${x.floors.length} ${x.floors.length===1?'уровень':'уровня/этажей'} · ${esc(r[4]||'')} помещ. · ${esc(r[5]||'')} м²</span></button>`}).join('')}</div>
   <div class="mut small" style="margin-top:8px">Итого по перечню: ${sum.reduce((a,r)=>a+num(r[4]),0)} помещений, ${sum.reduce((a,r)=>a+num(r[5]),0).toLocaleString('ru-RU',{maximumFractionDigits:2})} м². Площади — как подписаны на чертежах ЭП; главнее рабочая документация и факт.</div></div>
-  <div id="bwrap">${b?bldHtml(b):''}</div>
-  <div class="sec"><h2>Генплан депо</h2><a class="gp" href="${depImg(D.genplan)}" target="_blank" rel="noopener" title="Открыть в полном размере"><img loading="lazy" src="${depImg(D.genplan)}" alt="Генплан электродепо LRT, лист 20.1"></a><div class="mut small" style="margin-top:6px">Нажмите, чтобы открыть в полном размере.</div></div>
+  <div id="bwrap"></div>
   <div class="sec"><h2>Поиск помещения</h2><input id="rq" type="search" placeholder="Например: серверная, диспетчерская, санузел" aria-label="Поиск помещения в депо" style="max-width:480px"><div id="rres" style="margin-top:10px"></div></div>`;
-  el.onclick=e=>{const x=e.target.closest('[data-b]');if(x){const n=+x.dataset.b;S.bld=S.bld===n?null:n;S.fl=0;renderDepot();if(S.bld)$('#bwrap').scrollIntoView({behavior:'smooth',block:'start'});return}
-    const f=e.target.closest('[data-fl]');if(f){S.fl=+f.dataset.fl;$('#bwrap').innerHTML=bldHtml(D.buildings.find(x=>x.n===S.bld))}
-    const g=e.target.closest('[data-go]');if(g){const [bn,fi]=g.dataset.go.split('|').map(Number);S.bld=bn;S.fl=fi;renderDepot();$('#bwrap').scrollIntoView({behavior:'smooth',block:'start'})}};
+  const gp=D.plans[D.genplan]||{w:3000,h:1700};
+  const gspots=(D.gp||[]).map(g=>({...g,label:(D.buildings.find(x=>x.n===g.n)||{}).name||''}));
+  const gv=mountViewer($('#gpv'),{src:depImg('d'+D.genplan+'.webp'),w:gp.w,h:gp.h,spots:gspots,label:'Генплан депо',onSpot:i=>openBld(gspots[i].n)});
+  if(S.bld)gv.mark(gspots.findIndex(g=>g.n===S.bld));
+  const openBld=(n,fl=0,room=null)=>{S.bld=n;S.fl=fl;S.droom=room;document.querySelectorAll('.bld').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.b===n));gv.mark(gspots.findIndex(g=>g.n===n));renderBld();$('#bwrap').scrollIntoView({behavior:'smooth',block:'start'})};
+  el.onclick=e=>{const x=e.target.closest('.bld[data-b]');if(x){const n=+x.dataset.b;if(S.bld===n){S.bld=null;x.setAttribute('aria-pressed','false');gv.mark(-1);$('#bwrap').innerHTML=''}else openBld(n);return}
+    const g=e.target.closest('[data-go]');if(g){e.preventDefault();const [bn,fi,ri]=g.dataset.go.split('|').map(Number);openBld(bn,fi,ri)}};
   $('#rq').oninput=e=>{const q=e.target.value.trim().toLowerCase();const out=[];
-    if(q.length>=2)D.buildings.forEach(x=>x.floors.forEach((f,fi)=>f.rooms.forEach(r=>{if(r.name&&r.name.toLowerCase().includes(q))out.push({x,f,fi,r})})));
-    $('#rres').innerHTML=q.length<2?'':out.length?`<div class="tblwrap"><table class="rooms"><thead><tr><th>Помещение</th><th>Здание</th><th>Этаж</th><th style="text-align:right">м²</th></tr></thead><tbody>${out.slice(0,80).map(o=>`<tr><td>${esc(o.r.name)}</td><td><a href="#" data-go="${o.x.n}|${o.fi}">${esc(o.x.name)}</a></td><td>${esc(o.f.name.replace(/\s*\(лист.*$/,''))}</td><td class="a">${esc(o.r.a)}</td></tr>`).join('')}</tbody></table></div>${out.length>80?'<div class="mut small">Показаны первые 80.</div>':''}`:'<div class="mut">Ничего не найдено.</div>';
-    $('#rres').querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',ev=>ev.preventDefault()))};
+    if(q.length>=2)D.buildings.forEach(x=>x.floors.forEach((f,fi)=>f.rooms.forEach((r,ri)=>{if(r.name&&r.name.toLowerCase().includes(q))out.push({x,f,fi,r,ri})})));
+    $('#rres').innerHTML=q.length<2?'':out.length?`<div class="tblwrap"><table class="rooms"><thead><tr><th>Помещение</th><th>Здание</th><th>Этаж</th><th style="text-align:right">м²</th></tr></thead><tbody>${out.slice(0,80).map(o=>`<tr><td><a href="#" data-go="${o.x.n}|${o.fi}|${o.ri}">${esc(o.r.name)}</a>${o.r.x!=null?' <span class="pill ok" style="font-size:11px;padding:1px 7px">на плане</span>':''}</td><td>${esc(o.x.name)}</td><td>${esc(o.f.name.replace(/\s*\(лист.*$/,''))}</td><td class="a">${esc(o.r.a)}</td></tr>`).join('')}</tbody></table></div>${out.length>80?'<div class="mut small">Показаны первые 80.</div>':''}`:'<div class="mut">Ничего не найдено.</div>'};
+  if(b)renderBld();
 }
-function bldHtml(b){
-  const f=b.floors[S.fl]||b.floors[0];
-  return `<div class="sec"><h2>${b.n}. ${esc(b.name)}</h2><p class="mut" style="margin-top:-4px">${esc(b.desc)}</p>
+function renderBld(){
+  const D=S.depot,b=D.buildings.find(x=>x.n===S.bld),box=$('#bwrap');if(!b||!box)return;
+  const f=b.floors[S.fl]||b.floors[0],pg=D.plans[f.page];
+  const spots=[],idx={};f.rooms.forEach((r,ri)=>{if(r.x!=null){idx[ri]=spots.length;spots.push({x:r.x,y:r.y,ri,label:`№ ${r.n} — ${r.name}${r.a?', '+r.a+' м²':''}`})}});
+  const placed=spots.length,total=f.rooms.filter(r=>r.n!=null).length;
+  box.innerHTML=`<div class="sec"><h2>${b.n}. ${esc(b.name)}</h2><p class="mut" style="margin-top:-4px">${esc(b.desc)}</p>
   <div class="ftabs">${b.floors.map((x,i)=>`<button type="button" data-fl="${i}" aria-pressed="${x===f}">${esc(x.name.replace(/\s*\(лист.*$/,''))}</button>`).join('')}</div>
-  <div class="mut small" style="margin-bottom:6px">${esc(f.name)}${f.total?' · сумма по перечню: '+esc(f.total)+' м²':''}</div>
-  <div class="tblwrap"><table class="rooms"><thead><tr><th style="width:56px">№</th><th>Помещение</th><th style="text-align:right">Площадь, м²</th></tr></thead><tbody>${f.rooms.map(r=>r.g!==undefined?`<tr class="g"><td colspan="3">${esc(r.g)}</td></tr>`:`<tr><td>${esc(r.n)}</td><td>${esc(r.name)}${r.note?`<div class="nt">${esc(r.note)}</div>`:''}</td><td class="a">${esc(r.a)||'—'}</td></tr>`).join('')}</tbody></table></div>
-  ${b.plans.length?`<h3 style="font-size:18px;color:var(--blue);margin:18px 0 8px">Чертежи</h3><div class="plans">${b.plans.map(p=>`<a class="plan" href="${depImg(p.file)}" target="_blank" rel="noopener"><img loading="lazy" src="${depImg(p.file)}" alt="${esc(p.title)}"><span>${esc(p.title.replace(b.name+', ',''))}</span></a>`).join('')}</div>`:''}</div>`;
+  <div class="mut small" style="margin-bottom:6px">${esc(f.name)}${f.total?' · сумма по перечню: '+esc(f.total)+' м²':''} · на плане отмечено ${placed} из ${total} помещений (по подписанным площадям)</div>
+  <div class="bgrid"><div id="flv" class="viewer"></div>
+  <div class="tblwrap rlist"><table class="rooms"><thead><tr><th style="width:48px">№</th><th>Помещение</th><th style="text-align:right">м²</th></tr></thead><tbody>${f.rooms.map((r,ri)=>r.g!==undefined?`<tr class="g"><td colspan="3">${esc(r.g)}</td></tr>`:`<tr data-ri="${ri}" class="${r.x!=null?'onplan':''}"><td>${esc(r.n)}</td><td>${esc(r.name)}${r.note?`<div class="nt">${esc(r.note)}</div>`:''}</td><td class="a">${esc(r.a)||'—'}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  const markRow=ri=>{box.querySelectorAll('tr[data-ri]').forEach(t=>t.classList.toggle('sel',+t.dataset.ri===ri));const t=box.querySelector(`tr[data-ri="${ri}"]`);if(t)t.scrollIntoView({block:'nearest'})};
+  const v=pg?mountViewer($('#flv'),{src:depImg('d'+f.page+'.webp'),w:pg.w,h:pg.h,spots,label:b.name+', '+f.name,onSpot:i=>{v.mark(i);markRow(spots[i].ri)}}):null;
+  box.querySelector('.ftabs').onclick=e=>{const x=e.target.closest('[data-fl]');if(x){S.fl=+x.dataset.fl;S.droom=null;renderBld()}};
+  box.querySelector('.rlist').onclick=e=>{const t=e.target.closest('tr[data-ri]');if(!t)return;const ri=+t.dataset.ri;markRow(ri);if(v&&idx[ri]!=null)v.focus(idx[ri]);else toast('Это помещение на чертеже не подписано площадью — найдите его по названию на плане')};
+  if(S.droom!=null){markRow(S.droom);if(v&&idx[S.droom]!=null)v.focus(idx[S.droom])}
 }
 function renderKpis(){
   const ws=S.works,open=ws.filter(w=>!isDone(w)).length,late=ws.filter(isLate).length;

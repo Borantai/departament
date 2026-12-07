@@ -161,6 +161,22 @@ table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:72
 .matrix td.tot{background:var(--soft)}
 .embed body{background:#fff}.embed .wrap{padding:0}.embed #note,.embed .wrap>section:first-of-type,.embed .wrap>section:last-of-type,.embed footer{display:none}
 .embed .wrap>.card{border:0;box-shadow:none;padding:4px 0}
+.ptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:5px 12px;cursor:pointer;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--blue);color:#fff}
+.zoom{display:inline-flex;gap:4px;align-items:center}
+.zoom button{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:34px;height:32px;cursor:pointer;font-size:16px}
+.zoom button:hover{border-color:var(--sel)}
+.zoom .zh{font-size:11.5px;color:var(--muted);margin-left:4px}
+.schema.plan{cursor:grab;touch-action:none;background:#fff}
+.schema.plan.drag{cursor:grabbing}
+.hs{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer}
+.hs:hover,.hs.on{fill:rgba(7,87,213,.12);stroke:var(--sel)}
+.hs.hl{fill:rgba(7,87,213,.18);stroke:var(--sel);stroke-width:5}
+.roominfo{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:9px;padding:8px 12px;font-size:13px;background:var(--panel)}
+.roominfo b{font-size:14px}
 footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 </style>
 </head>
@@ -197,8 +213,10 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
     <div class="station">
       <div class="levels" id="levels"></div>
       <div>
+        <div class="ptools" id="ptools"></div>
         <p class="lvl-hint muted" id="lvl-hint"></p>
         <svg class="schema" id="schema" viewBox="0 0 1000 440" role="img" aria-label="Схема уровня станции"></svg>
+        <div class="roominfo" id="roominfo" hidden></div>
         <div class="legend" id="legend"></div>
       </div>
       <div class="side">
@@ -240,14 +258,21 @@ const D = window.LRT_DATA;
 // Уровни сверху вниз — как в разрезе эстакадной станции
 const LEVEL_STACK = ["platforms", "mezz", "hall", "ground", "basement"];
 const STATUS_FILTERS = { active: "Активные", open: "Открыто", work: "В работе", done: "Устранено", all: "Все" };
-const state = { st: 108, lvl: "platforms", pid: null, cat: "all", sf: "active" };
+const state = { st: 108, lvl: "platforms", pid: null, cat: "all", sf: "active", view: "plan", room: null };
+const PL = D.plans || { sheets: {}, pages: {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = n => n.toLocaleString("ru-RU");
 
 const station = () => D.stations.find(s => s.id === state.st);
-const levelsOf = s => (s.levels || D.levelTemplates[s.layout] || Object.values(D.levelTemplates)[0]).slice()
-  .sort((a, b) => LEVEL_STACK.indexOf(a.id) - LEVEL_STACK.indexOf(b.id));
+// лист ЭП с чертежом уровня: свой у станции, иначе типовой
+const sheetOf = (s, lvlId) => (PL.sheets[String(s.id)] || {})[lvlId] ?? (PL.sheets[s.layout] || {})[lvlId] ?? null;
+const SITE = { id: "site", name: "Генплан · территория", rooms: [], hint: "Генеральный план станции: территория, входы, подъезды" };
+const levelsOf = s => {
+  const ls = (s.levels || D.levelTemplates[s.layout] || Object.values(D.levelTemplates)[0]).slice()
+    .sort((a, b) => LEVEL_STACK.indexOf(a.id) - LEVEL_STACK.indexOf(b.id));
+  return sheetOf(s, "site") ? [...ls, SITE] : ls;
+};
 const levelOf = (s, id) => levelsOf(s).find(l => l.id === id) || levelsOf(s)[0];
 const problemsOf = s => s.problems || [];
 const active = p => p.status !== "done";
@@ -290,7 +315,7 @@ function writeHash() {
 
 // ---------- действия ----------
 function selectStation(id) {
-  state.st = id; state.pid = null;
+  state.st = id; state.pid = null; state.room = null;
   // открыть уровень, где есть подходящие замечания, иначе оставить текущий
   const first = visible(station())[0];
   if (first && !visible(station()).some(p => p.level === state.lvl)) state.lvl = first.level;
@@ -315,7 +340,7 @@ function render() {
   const sel = problemsOf(s).find(p => p.id === state.pid);
   if (sel && !(catOk(sel) && stOk(sel))) state.pid = null;
   writeHash();
-  renderTop(); renderCats(); renderLine(s); renderHead(s); renderLevels(s); renderSchema(s);
+  renderTop(); renderCats(); renderLine(s); renderHead(s); renderLevels(s); renderTools(s); (usePlan(s) ? renderPlan(s) : renderSchema(s));
   renderDetail(s); renderList(s); renderInfo(s); renderMatrix();
 }
 
@@ -379,7 +404,103 @@ function wrapText(name, w) {
   return lines.slice(0, 3);
 }
 
+// ---------- чертёж из ЭП ----------
+const usePlan = s => !!sheetOf(s, state.lvl) && (state.view === "plan" || state.lvl === "site");
+const pageOf = s => PL.pages[String(sheetOf(s, state.lvl))];
+const firstNum = n => { const m = String(n ?? "").match(/\d+/); return m ? m[0] : null; };
+let VB = null; // текущее окно просмотра {x,y,w,h}
+function renderTools(s) {
+  const has = !!sheetOf(s, state.lvl), site = state.lvl === "site";
+  $("ptools").innerHTML = (has && !site ? `<div class="seg" role="group" aria-label="Вид"><button data-view="plan" class="${state.view === "plan" ? "on" : ""}">Чертёж ЭП</button><button data-view="schema" class="${state.view !== "plan" ? "on" : ""}">Упрощённая схема</button></div>` : "<span></span>")
+    + (usePlan(s) ? `<div class="zoom"><button data-zoom="1" title="Приблизить">+</button><button data-zoom="-1" title="Отдалить">−</button><button data-zoom="0" title="Весь чертёж">⟲</button><span class="zh">тащите мышью · Ctrl+колесо</span></div>` : "");
+}
+// помещения без номера в схеме — ищем по названию в экспликации (А/В латиницей и кириллицей)
+const ALIAS = { free: /зона без оплаты/, concourse: /платная зона/, tickets: /билетн|касс/, "wc-pass": /^санузел/,
+  "ent-a": /^входная группа a/, "ent-b": /^входная группа b/, "lift-a": /^входная группа a/, "lift-b": /^входная группа b/,
+  "trans-a": /^галерея входной группы a/, "trans-b": /^галерея входной группы b/,
+  "esc-odd": /платная зона|^платформа/, "esc-even": /платная зона|^платформа/, "small-odd": /^платформа/, "small-even": /^платформа/ };
+const norm = t => String(t).toLowerCase().replace(/\s+а$/, " a").replace(/\s+в$/, " b");
+function roomNum(s, pg, r) {
+  const n = firstNum(r?.n); if (n && pg.nums[n]) return n;
+  const re = r && ALIAS[r.id]; if (!re) return null;
+  // имена: из этого листа, а если у листа нет экспликации — из листа вестибюля
+  const names = Object.keys(pg.rooms).length ? pg.rooms : (PL.pages[String(sheetOf(s, "hall"))] || {}).rooms || {};
+  const hit = Object.entries(names).find(([k, v]) => re.test(norm(v.name)) && pg.nums[k]);
+  return hit ? hit[0] : null;
+}
+function markerXY(pg, p, s) {
+  const lvl = levelOf(s, p.level), r = lvl.rooms.find(r => r.id === p.room);
+  const n = roomNum(s, pg, r), pts = n && pg.nums[n];
+  if (!pts) return null;
+  const same = problemsOf(s).filter(q => q.level === p.level && q.room === p.room), k = same.indexOf(p);
+  const [x, y, rad] = pts[0], R = Math.max(10, pg.w / 110);
+  return { x: x + rad + R * 1.1 + k * R * 2.2, y: y - rad - R * 0.4, R };
+}
+function renderPlan(s) {
+  const pg = pageOf(s), sheet = sheetOf(s, state.lvl), svg = $("schema");
+  svg.classList.add("plan");
+  const key = s.id + "/" + state.lvl;
+  if (!VB || VB.key !== key) VB = { key, x: 0, y: 0, w: pg.w, h: pg.h };
+  svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  svg.style.aspectRatio = pg.w + " / " + pg.h;
+  const sel = problemsOf(s).find(p => p.id === state.pid);
+  const selRoom = sel && sel.level === state.lvl ? roomNum(s, pg, levelOf(s, sel.level).rooms.find(r => r.id === sel.room)) : null;
+  const hs = Object.entries(pg.nums).map(([n, pts]) => pts.map(([x, y, r]) => {
+    const info = pg.rooms[n];
+    return `<circle class="hs${n === selRoom ? " hl" : ""}${n === state.room ? " on" : ""}" data-room="${n}" cx="${x}" cy="${y}" r="${r * 1.9}"><title>${esc("№ " + n + (info ? " — " + info.name + (info.a ? ", " + info.a + " м²" : "") : ""))}</title></circle>`;
+  }).join("")).join("");
+  const vis = visible(s).filter(p => p.level === state.lvl);
+  let lost = 0;
+  const mk = vis.map(p => {
+    const m = markerXY(pg, p, s); if (!m) { lost++; return ""; }
+    const isSel = p.id === state.pid;
+    return `<g class="mk${isSel ? " sel" : ""}${state.pid && !isSel ? " dim" : ""}" data-pid="${p.id}" tabindex="0" role="button" aria-label="${esc(p.title)}">
+      ${isSel ? `<circle class="ring" cx="${m.x}" cy="${m.y}" r="${m.R}"/>` : ""}
+      <circle class="b" cx="${m.x}" cy="${m.y}" r="${m.R * (isSel ? 1.2 : 1)}" fill="${stColor(p.status)}" style="stroke-width:${m.R / 5}"/>
+      <text x="${m.x}" y="${m.y + m.R * 0.36}" text-anchor="middle" style="font-size:${m.R}px">${pnum(s, p)}</text>
+      <title>${esc("№" + pnum(s, p) + " " + p.title + " — " + D.statuses[p.status].name)}</title></g>`;
+  }).join("");
+  svg.innerHTML = `<image href="/api/stations?img=s${sheet}.webp" x="0" y="0" width="${pg.w}" height="${pg.h}" preserveAspectRatio="none"/>` + hs + mk;
+  const lvl = levelOf(s, state.lvl);
+  $("lvl-hint").textContent = `${lvl.hint} · чертёж ЭП, стр. ${sheet}` + (lost ? ` · ${lost} замечани${lost === 1 ? "е" : "й"} без точки на чертеже — см. список справа` : "");
+  $("legend").innerHTML = Object.values(D.statuses).map(st => `<span><i style="background:${st.color}"></i>${st.name}</span>`).join("")
+    + `<span>· цифры в кружках — номера помещений по экспликации ЭП, наведите или нажмите</span>`;
+  renderRoomInfo(s);
+}
+function renderRoomInfo(s) {
+  const box = $("roominfo"), pg = usePlan(s) && pageOf(s);
+  const info = pg && state.room && pg.rooms[state.room];
+  if (!info) { box.hidden = true; return; }
+  const lvl = levelOf(s, state.lvl);
+  const ids = lvl.rooms.filter(r => roomNum(s, pg, r) === state.room).map(r => r.id);
+  const ps = problemsOf(s).filter(p => p.level === state.lvl && ids.includes(p.room));
+  box.hidden = false;
+  box.innerHTML = `<b>№ ${esc(state.room)} · ${esc(info.name)}</b>${info.a ? ` · ${esc(info.a)} м²` : ""}<br>${ps.length ? "Замечания: " + ps.map(p => `<a href="#" data-pid="${p.id}">№${pnum(s, p)} ${esc(p.title)}</a>`).join(", ") : '<span class="muted">Замечаний по помещению нет</span>'}`;
+}
+function zoomPlan(f, cx, cy) {
+  const s = station(), pg = pageOf(s); if (!pg || !VB) return;
+  if (f === 0) { VB = { key: VB.key, x: 0, y: 0, w: pg.w, h: pg.h }; }
+  else {
+    const nw = Math.min(pg.w, Math.max(pg.w / 12, VB.w / f)), k = nw / VB.w;
+    cx = cx ?? VB.x + VB.w / 2; cy = cy ?? VB.y + VB.h / 2;
+    VB.x = cx - (cx - VB.x) * k; VB.y = cy - (cy - VB.y) * k; VB.w = nw; VB.h = VB.h * k;
+  }
+  VB.x = Math.max(0, Math.min(pg.w - VB.w, VB.x)); VB.y = Math.max(0, Math.min(pg.h - VB.h, VB.y));
+  $("schema").setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+}
+{ // перетаскивание и масштаб колесом с Ctrl
+  const svg = document.getElementById("schema"); let d0 = null;
+  const pt = e => { const r = svg.getBoundingClientRect(); return { x: VB.x + (e.clientX - r.left) / r.width * VB.w, y: VB.y + (e.clientY - r.top) / r.height * VB.h, r }; };
+  svg.addEventListener("pointerdown", e => { if (!svg.classList.contains("plan") || e.target.closest(".mk,.hs")) return; d0 = { cx: e.clientX, cy: e.clientY, x: VB.x, y: VB.y, r: svg.getBoundingClientRect(), moved: false }; svg.setPointerCapture(e.pointerId); svg.classList.add("drag"); });
+  svg.addEventListener("pointermove", e => { if (!d0) return; const pg = pageOf(station()); const dx = (e.clientX - d0.cx) / d0.r.width * VB.w, dy = (e.clientY - d0.cy) / d0.r.height * VB.h; if (Math.abs(dx) + Math.abs(dy) > 2) d0.moved = true; VB.x = Math.max(0, Math.min(pg.w - VB.w, d0.x - dx)); VB.y = Math.max(0, Math.min(pg.h - VB.h, d0.y - dy)); svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); });
+  const up = () => { d0 = null; svg.classList.remove("drag"); };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("wheel", e => { if (!svg.classList.contains("plan") || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const p = pt(e); zoomPlan(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, { passive: false });
+  svg.addEventListener("dblclick", e => { if (!svg.classList.contains("plan")) return; const p = pt(e); zoomPlan(1.6, p.x, p.y); });
+}
+
 function renderSchema(s) {
+  $("schema").classList.remove("plan"); $("schema").style.aspectRatio = ""; $("schema").setAttribute("viewBox", "0 0 1000 440"); $("roominfo").hidden = true;
   const lvl = levelOf(s, state.lvl);
   const sel = problemsOf(s).find(p => p.id === state.pid);
   const tracks = lvl.rooms.filter(r => r.kind === "track");
@@ -524,12 +645,19 @@ function renderMatrix() {
 
 // ---------- события ----------
 document.addEventListener("click", e => {
+  const z = e.target.closest("[data-zoom],[data-view],[data-room]");
+  if (z) { const d = z.dataset;
+    if (d.zoom) zoomPlan(+d.zoom === 0 ? 0 : +d.zoom > 0 ? 1.5 : 1 / 1.5);
+    else if (d.view) { state.view = d.view; render(); }
+    else if (d.room) { state.room = state.room === d.room ? null : d.room; render(); }
+    return; }
+  if (e.target.closest("#roominfo a")) e.preventDefault();
   const t = e.target.closest("[data-st],[data-lvl],[data-pid],[data-cat],[data-sf],[data-close],[data-step],[data-mx]");
   if (!t) return;
   const d = t.dataset;
   if (d.mx) { const [st, cat] = d.mx.split("|"); state.cat = cat; selectStation(+st); $("schema").scrollIntoView({ behavior: "smooth", block: "center" }); }
   else if (d.st) selectStation(+d.st);
-  else if (d.lvl) { state.lvl = d.lvl; render(); }
+  else if (d.lvl) { state.lvl = d.lvl; state.room = null; render(); }
   else if (d.cat) { state.cat = d.cat; selectStation(state.st); }
   else if (d.sf) { state.sf = d.sf; render(); }
   else if (d.step) step(+d.step);

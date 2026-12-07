@@ -1,5 +1,6 @@
 {
   "functions": {
-    "api/depot.js": { "includeFiles": "api/_depot/**" }
+    "api/depot.js": { "includeFiles": "api/_plans/d*.webp" },
+    "api/stations.js": { "includeFiles": "api/_plans/s*.webp" }
   }
 }
