@@ -159,6 +159,8 @@ table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:72
 .matrix td.z{color:var(--muted);font-weight:400;cursor:default;opacity:.5}
 .matrix td:not(.z):hover{outline:2px solid var(--sel)}
 .matrix td.tot{background:var(--soft)}
+.embed body{background:#fff}.embed .wrap{padding:0}.embed #note,.embed .wrap>section:first-of-type,.embed .wrap>section:last-of-type,.embed footer{display:none}
+.embed .wrap>.card{border:0;box-shadow:none;padding:4px 0}
 footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 </style>
 </head>
@@ -226,8 +228,14 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
 let r; try { r = await fetch('/api/stations', { credentials: 'same-origin', cache: 'no-store' }); } catch {}
 if (!r || !r.ok) { document.querySelector('.wrap').innerHTML = '<div class="card">Чтобы видеть станции, <a href="/" target="_top">войдите в реестр</a>.</div>'; return; }
 window.LRT_DATA = await r.json();
-// внутри реестра своя шапка не нужна
+// внутри реестра своя шапка не нужна; ?embed — только карточка станции (для главной)
+const EMBED = new URLSearchParams(location.search).has('embed');
 if (window.top !== window) document.querySelector('.top').style.display = 'none';
+if (EMBED) {
+  document.documentElement.classList.add('embed');
+  const say = () => parent.postMessage({ stH: document.documentElement.scrollHeight }, location.origin);
+  new ResizeObserver(say).observe(document.body); addEventListener('load', say);
+}
 const D = window.LRT_DATA;
 // Уровни сверху вниз — как в разрезе эстакадной станции
 const LEVEL_STACK = ["platforms", "mezz", "hall", "ground", "basement"];
@@ -277,6 +285,7 @@ function readHash() {
 function writeHash() {
   const h = "#" + [state.st, state.lvl, state.pid].filter(Boolean).join("/");
   if (location.hash !== h) history.replaceState(null, "", h);
+  if (window.top !== window) parent.postMessage({ st: state.st }, location.origin);
 }
 
 // ---------- действия ----------

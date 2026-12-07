@@ -72,6 +72,7 @@ details.adm[open] summary{margin-bottom:8px}
 .nav a:hover{background:var(--paper);color:var(--ink)}
 .nav a.on{background:var(--blue-soft);color:var(--blue-d);font-weight:600}
 .nav a.on::before{content:"";position:absolute;left:-8px;top:12px;bottom:12px;width:4px;border-radius:0 3px 3px 0;background:var(--lime)}
+.nav .ls{display:none}
 .badge{position:absolute;top:3px;left:calc(50% + 4px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid #fff;line-height:1}
 .main{min-width:0;display:flex;flex-direction:column}
 .wrap{width:100%;max-width:1200px;margin:0 auto;padding-inline:max(3.5vw,16px)}
@@ -91,7 +92,8 @@ footer .wrap{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify
   .side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(20,40,60,.06)}
   .side .mk{display:none}
   .nav{flex-direction:row;width:100%;justify-content:space-around;gap:0}
-  .nav a{width:auto;flex:1;padding:6px 2px;font-size:10.5px}
+  .nav a{width:auto;flex:1;padding:6px 1px;font-size:10px}
+  .nav .lf{display:none}.nav .ls{display:inline}
   .nav a.on::before{left:20%;right:20%;top:-4px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
   .main{padding-bottom:76px}
   .topbar .dept img{display:block}
@@ -136,9 +138,39 @@ footer .wrap{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify
 .sthead h2{font-size:28px;color:var(--blue)}
 .sthead a{font-weight:600;text-decoration:none}
 .stline{overflow-x:auto;padding-bottom:6px}
-.stline-in{display:grid;grid-template-columns:repeat(18,minmax(58px,1fr));min-width:1040px;position:relative}
-.stline-in::before{content:"";position:absolute;left:29px;right:29px;top:33px;height:5px;border-radius:3px;background:var(--blue)}
-.stn{display:block;min-height:0;border:0;background:none;padding:4px 2px 6px;border-radius:10px;text-align:center;font-weight:400;text-decoration:none;color:inherit}
+.stline-in{display:grid;grid-template-columns:repeat(19,minmax(60px,1fr));min-width:1180px;position:relative}
+.stline-in::before{content:"";position:absolute;left:30px;right:30px;top:33px;height:5px;border-radius:3px;background:var(--blue)}
+.stn{display:block;min-height:0;border:0;background:none;padding:4px 3px 6px;border-radius:10px;text-align:center;font-weight:400;text-decoration:none;color:inherit;cursor:pointer}
+.stn[aria-pressed=true]{background:var(--blue-soft)}
+.stn[aria-pressed=true] .n{color:var(--blue-d);font-weight:600}
+.stn.depo .d{width:24px;height:24px;margin:22px auto 6px;border-radius:6px;border:0;background:var(--lime);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.stn.depo .d::before{content:"";position:absolute;left:50%;top:-14px;height:14px;border-left:3px dashed var(--lime)}
+.stn.depo .n{font-size:13px;color:var(--lime-d);font-weight:600}
+.stpanel{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 6px;background:#fff}
+.stpanel .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.stpanel iframe{display:block;width:100%;height:640px;border:0}
+/* депо */
+.gp{display:block;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.gp img{display:block;width:100%;height:auto}
+.blds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.bld{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;min-height:0;border-radius:var(--r);border:1px solid var(--line);background:#fff;font-weight:400}
+.bld b{font-size:16px;font-weight:600;color:var(--ink)}
+.bld[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.bld .no{font-family:var(--hf);font-size:13px;color:var(--blue)}
+.ftabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.ftabs button{min-height:38px;font-size:14px}
+.ftabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+table.rooms{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+.rooms th,.rooms td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rooms th{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.rooms td.a{text-align:right;white-space:nowrap}
+.rooms tr.g td{background:var(--paper);font-weight:600;color:var(--blue-d)}
+.rooms .nt{font-size:12.5px;color:var(--mut)}
+.tblwrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.plan{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.plan img{width:100%;height:190px;object-fit:contain;background:#fff;border-bottom:1px solid var(--line)}
+.plan span{padding:8px 10px;font-size:13px}
 .stn:hover{background:var(--paper);color:inherit}
 .stn .c{display:block;height:20px;font-size:12px;font-weight:700;line-height:20px}
 .stn .c b{display:inline-block;min-width:22px;padding:0 6px;border-radius:10px;color:#fff;background:var(--red)}
@@ -147,7 +179,7 @@ footer .wrap{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify
 .stn.bad .d{border-color:var(--red)}
 .stn.ok .d{border-color:var(--lime);background:var(--lime)}
 .stn .n{display:block;font-family:var(--hf);font-size:15px}
-.stn .nm{display:block;font-size:11px;line-height:1.2;color:var(--mut);min-height:2.4em}
+.stn .nm{display:block;font-size:10.5px;line-height:1.2;color:var(--mut);min-height:2.4em;overflow-wrap:anywhere;hyphens:manual}
 .stleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:4px}
 .stleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
 .stframe{display:block;width:100%;height:calc(100vh - 70px);min-height:560px;border:0;background:#f4f7fb}
@@ -338,6 +370,7 @@ const P={
  docs:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
  team:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.5"/><path d="M15.5 14.5A4.5 4.5 0 0 1 21 19"/>',
  stations:'<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h2.6M14.2 12h2.6M3 18h18"/>',
+ depot:'<path d="M3 20V9l9-5 9 5v11"/><path d="M7 20v-7h10v7M7 16.5h10"/>',
  profile:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
  clip:'<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
  cmt:'<path d="M4 5h16v11H9l-5 4z"/>',
@@ -346,7 +379,8 @@ const P={
  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  x:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||''}</svg>`;
-const ROUTES={home:'Главная',stations:'Станции',tasks:'Мои задания',notifs:'Уведомления',docs:'Документы',team:'Сотрудники',profile:'Профиль'};
+const ROUTES={home:'Главная',stations:'Станции',depot:'Депо',tasks:'Мои задания',notifs:'Уведомления',docs:'Документы',team:'Сотрудники',profile:'Профиль'};
+const SHORT={home:'Главная',stations:'Станции',depot:'Депо',tasks:'Задания',notifs:'Новое',docs:'Файлы',team:'Люди',profile:'Профиль'};
 const ROLE={admin:'Администратор',manager:'Руководитель',employee:'Сотрудник'};
 const COLORS=['#c9d3dc','#9cc0d8','#6aa3c6','#e0a63a','#3a81ad','#2c6a91','#bdd63f'];
 const MAXF=4*1024*1024;
@@ -364,7 +398,7 @@ const daysLeft=due=>Math.round((new Date(due)-new Date(today()))/864e5);
 const initials=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 
-const S={stations:null,st:null,me:null,users:[],works:[],notifs:[],unread:0,route:'home',dir:'all',filter:'all',q:'',docQ:''};
+const S={stations:null,st:null,stSel:null,depot:null,bld:null,fl:0,me:null,users:[],works:[],notifs:[],unread:0,route:'home',dir:'all',filter:'all',q:'',docQ:''};
 const dirOf=id=>DIRS.find(d=>d.id===id);
 const last=w=>{const d=dirOf(w.dir);return d?d.st.length-1:0};
 const isDone=w=>Number(w.stage)>=last(w);
@@ -430,8 +464,8 @@ function navCounts(){
 }
 function renderChrome(){
   const c=navCounts();
-  const items=['home','stations','tasks','notifs','docs',...(S.me.role==='admin'?['team']:[]),'profile'];
-  $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${S.route===k?'on':''}"${S.route===k?' aria-current="page"':''}>${I(k)}<span>${ROUTES[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
+  const items=['home','stations','depot','tasks','notifs','docs',...(S.me.role==='admin'?['team']:[]),'profile'];
+  $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${S.route===k?'on':''}"${S.route===k?' aria-current="page"':''}>${I(k)}<span class="lf">${ROUTES[k]}</span><span class="ls">${SHORT[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
   $('#meBtn').innerHTML=`<span class="av">${esc(initials(S.me.name))}</span><span class="nm">${esc(S.me.name.split(/\s+/).slice(0,2).join(' '))}</span>`;
   $('#addBtn').hidden=!isBoss(S.me);
   document.title=(S.unread?`(${S.unread}) `:'')+'Реестр работ департамента';
@@ -449,9 +483,9 @@ addEventListener('hashchange',()=>{if(S.me)route()});
 $('#meBtn').onclick=()=>{location.hash='#/profile'};
 $('#addBtn').onclick=()=>openNew();
 
-function renderView(){$('#view').onclick=null;$('#view').onchange=null;({home:vHome,stations:vStations,tasks:vTasks,notifs:vNotifs,docs:vDocs,team:vTeam,profile:vProfile})[S.route]()}
+function renderView(){$('#view').onclick=null;$('#view').onchange=null;({home:vHome,stations:vStations,depot:vDepot,tasks:vTasks,notifs:vNotifs,docs:vDocs,team:vTeam,profile:vProfile})[S.route]()}
 function partial(){
-  if(S.route==='home'){renderKpis();renderTiles();renderHomeList();renderStLine()}
+  if(S.route==='home'){renderKpis();renderTiles();renderHomeList();if(!S.stSel)renderStLine()}
   else if(S.route==='tasks')vTasks();
   else if(S.route==='notifs')renderNotifList();
   else if(S.route==='docs')renderDocList();
@@ -506,13 +540,78 @@ function renderStLine(){
   const el=$('#stl');if(!el||!S.stations)return;
   const act=p=>p.status!=='done';
   const sts=S.stations.stations||[];let tot=0,withP=0;
-  el.innerHTML=`<div class="stline"><div class="stline-in">${sts.map(s=>{
-    const ps=(s.problems||[]).filter(act),open=ps.filter(p=>p.status==='open').length;tot+=ps.length;if(ps.length)withP++;
-    return `<a class="stn ${open?'bad':ps.length?'':'ok'}" href="#/stations/${s.id}" title="${esc(s.id+' «'+s.name+'»')}: открыто ${open}, в работе ${ps.length-open}"><span class="c">${ps.length?`<b class="${open?'':'w'}">${ps.length}</b>`:''}</span><span class="d"></span><span class="n">${s.id}</span><span class="nm">${esc(s.name)}</span></a>`}).join('')}</div></div>
-  <div class="stleg"><span><i style="background:var(--red)"></i>есть открытые замечания</span><span><i style="background:var(--amber)"></i>только в работе</span><span><i style="background:var(--lime)"></i>замечаний нет</span><span>· активных замечаний: <b>${tot}</b> на ${withP} из ${sts.length} станций</span></div>`;
+  const node=s=>{const ps=(s.problems||[]).filter(act),open=ps.filter(p=>p.status==='open').length;tot+=ps.length;if(ps.length)withP++;
+    return `<button type="button" class="stn ${open?'bad':ps.length?'':'ok'}" data-st="${s.id}" aria-pressed="${S.stSel==s.id}" title="${esc(s.id+' «'+s.name+'»')}: открыто ${open}, в работе ${ps.length-open}"><span class="c">${ps.length?`<b class="${open?'':'w'}">${ps.length}</b>`:''}</span><span class="d"></span><span class="n">${s.id}</span><span class="nm">${esc(s.name)}</span></button>`};
+  const depo=`<button type="button" class="stn depo" data-depo="1" title="Электродепо — между станциями 101 и 102. Наш офис."><span class="c"></span><span class="d">Д</span><span class="n">Депо</span><span class="nm">наш офис</span></button>`;
+  const items=sts.map(node);items.splice(1,0,depo);
+  const sel=sts.find(s=>s.id==S.stSel);
+  el.innerHTML=`<div class="stline"><div class="stline-in">${items.join('')}</div></div>
+  <div class="stleg"><span><i style="background:var(--red)"></i>есть открытые замечания</span><span><i style="background:var(--amber)"></i>только в работе</span><span><i style="background:var(--lime)"></i>замечаний нет</span><span>· активных замечаний: <b>${tot}</b> на ${withP} из ${sts.length} станций</span><span>· нажмите на станцию — схема откроется здесь</span></div>
+  ${sel?`<div class="stpanel"><div class="ph"><h3 style="font-size:20px;color:var(--blue)">${sel.id} «${esc(sel.name)}»</h3><div class="hacts"><a class="dl" href="#/stations/${sel.id}">Открыть на весь экран</a><button type="button" data-stclose>Закрыть</button></div></div><iframe id="stemb" title="Схема станции ${sel.id}" src="stations.html?embed#${sel.id}"></iframe></div>`:''}`;
+  el.onclick=e=>{
+    const d=e.target.closest('[data-depo]');if(d){location.hash='#/depot';return}
+    if(e.target.closest('[data-stclose]')){S.stSel=null;renderStLine();return}
+    const b=e.target.closest('[data-st]');if(!b)return;
+    const id=+b.dataset.st;
+    if(S.stSel===id){S.stSel=null;renderStLine();return}
+    const fr=$('#stemb');S.stSel=id;
+    if(fr){fr.contentWindow.location.hash='#'+id;markSel()}  // уже открыта — просто переключить
+    else{renderStLine();$('.stpanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  };
+}
+addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data)return;
+  const fr=$('#stemb');
+  if(e.data.stH&&fr&&e.source===fr.contentWindow)fr.style.height=Math.min(Math.max(e.data.stH,400),2400)+'px';
+  if(e.data.st&&fr&&e.source===fr.contentWindow){S.stSel=e.data.st;markSel()}
+});
+// высота встроенной схемы — по её содержимому (страница своя, читаем напрямую)
+setInterval(()=>{const fr=$('#stemb');if(!fr)return;try{const hh=fr.contentDocument.documentElement.scrollHeight;if(hh>100){const v=Math.min(hh,2400)+'px';if(fr.style.height!==v)fr.style.height=v}}catch{}},400);
+function markSel(){
+  const sel=(S.stations?.stations||[]).find(s=>s.id==S.stSel);
+  document.querySelectorAll('#stl .stn[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st==S.stSel));
+  const h3=$('.stpanel h3');if(h3&&sel)h3.textContent=sel.id+' «'+sel.name+'»';
+  const a=$('.stpanel a.dl');if(a)a.href='#/stations/'+S.stSel;
+  const fr=$('#stemb');if(fr)fr.title='Схема станции '+S.stSel;
 }
 function vStations(){
   $('#view').innerHTML=`<iframe class="stframe" id="stf" title="Станции линии: схемы и замечания" src="stations.html${S.st?'#'+S.st:''}"></iframe>`;
+}
+
+/* ---------- Депо ---------- */
+const depImg=f=>'/api/depot?img='+enc(f);
+async function vDepot(){
+  $('#view').innerHTML=intro('Депо','Электродепо LRT — наш офис. Здания, этажи и помещения по эскизному проекту')+'<section class="wrap" id="dep"><div class="mut">Загрузка…</div></section>';
+  if(!S.depot){try{S.depot=await call('/api/depot')}catch(x){$('#dep').innerHTML='<div class="empty">'+esc(errText(x))+'</div>';return}}
+  if(S.route!=='depot')return;
+  renderDepot();
+}
+function renderDepot(){
+  const D=S.depot,el=$('#dep');if(!el)return;
+  const num=s=>parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'))||0;
+  const sum=(D.summary||[]).slice(1).filter(r=>/^\d+$/.test(r[0]));
+  const b=D.buildings.find(x=>x.n===S.bld);
+  el.innerHTML=`<p class="mut" style="margin-top:0">${esc(D.location)} ${esc(D.intro[2]||'')}</p>
+  <div class="sec" style="margin-top:0"><h2>Здания депо</h2><div class="blds">${D.buildings.map(x=>{const r=sum.find(s=>s[0]==x.n)||[];return `<button type="button" class="bld" data-b="${x.n}" aria-pressed="${S.bld===x.n}"><span class="no">${x.n} · лист ${esc(r[2]||'')}</span><b>${esc(x.name)}</b><span class="mut small">${x.floors.length} ${x.floors.length===1?'уровень':'уровня/этажей'} · ${esc(r[4]||'')} помещ. · ${esc(r[5]||'')} м²</span></button>`}).join('')}</div>
+  <div class="mut small" style="margin-top:8px">Итого по перечню: ${sum.reduce((a,r)=>a+num(r[4]),0)} помещений, ${sum.reduce((a,r)=>a+num(r[5]),0).toLocaleString('ru-RU',{maximumFractionDigits:2})} м². Площади — как подписаны на чертежах ЭП; главнее рабочая документация и факт.</div></div>
+  <div id="bwrap">${b?bldHtml(b):''}</div>
+  <div class="sec"><h2>Генплан депо</h2><a class="gp" href="${depImg(D.genplan)}" target="_blank" rel="noopener" title="Открыть в полном размере"><img loading="lazy" src="${depImg(D.genplan)}" alt="Генплан электродепо LRT, лист 20.1"></a><div class="mut small" style="margin-top:6px">Нажмите, чтобы открыть в полном размере.</div></div>
+  <div class="sec"><h2>Поиск помещения</h2><input id="rq" type="search" placeholder="Например: серверная, диспетчерская, санузел" aria-label="Поиск помещения в депо" style="max-width:480px"><div id="rres" style="margin-top:10px"></div></div>`;
+  el.onclick=e=>{const x=e.target.closest('[data-b]');if(x){const n=+x.dataset.b;S.bld=S.bld===n?null:n;S.fl=0;renderDepot();if(S.bld)$('#bwrap').scrollIntoView({behavior:'smooth',block:'start'});return}
+    const f=e.target.closest('[data-fl]');if(f){S.fl=+f.dataset.fl;$('#bwrap').innerHTML=bldHtml(D.buildings.find(x=>x.n===S.bld))}
+    const g=e.target.closest('[data-go]');if(g){const [bn,fi]=g.dataset.go.split('|').map(Number);S.bld=bn;S.fl=fi;renderDepot();$('#bwrap').scrollIntoView({behavior:'smooth',block:'start'})}};
+  $('#rq').oninput=e=>{const q=e.target.value.trim().toLowerCase();const out=[];
+    if(q.length>=2)D.buildings.forEach(x=>x.floors.forEach((f,fi)=>f.rooms.forEach(r=>{if(r.name&&r.name.toLowerCase().includes(q))out.push({x,f,fi,r})})));
+    $('#rres').innerHTML=q.length<2?'':out.length?`<div class="tblwrap"><table class="rooms"><thead><tr><th>Помещение</th><th>Здание</th><th>Этаж</th><th style="text-align:right">м²</th></tr></thead><tbody>${out.slice(0,80).map(o=>`<tr><td>${esc(o.r.name)}</td><td><a href="#" data-go="${o.x.n}|${o.fi}">${esc(o.x.name)}</a></td><td>${esc(o.f.name.replace(/\s*\(лист.*$/,''))}</td><td class="a">${esc(o.r.a)}</td></tr>`).join('')}</tbody></table></div>${out.length>80?'<div class="mut small">Показаны первые 80.</div>':''}`:'<div class="mut">Ничего не найдено.</div>';
+    $('#rres').querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',ev=>ev.preventDefault()))};
+}
+function bldHtml(b){
+  const f=b.floors[S.fl]||b.floors[0];
+  return `<div class="sec"><h2>${b.n}. ${esc(b.name)}</h2><p class="mut" style="margin-top:-4px">${esc(b.desc)}</p>
+  <div class="ftabs">${b.floors.map((x,i)=>`<button type="button" data-fl="${i}" aria-pressed="${x===f}">${esc(x.name.replace(/\s*\(лист.*$/,''))}</button>`).join('')}</div>
+  <div class="mut small" style="margin-bottom:6px">${esc(f.name)}${f.total?' · сумма по перечню: '+esc(f.total)+' м²':''}</div>
+  <div class="tblwrap"><table class="rooms"><thead><tr><th style="width:56px">№</th><th>Помещение</th><th style="text-align:right">Площадь, м²</th></tr></thead><tbody>${f.rooms.map(r=>r.g!==undefined?`<tr class="g"><td colspan="3">${esc(r.g)}</td></tr>`:`<tr><td>${esc(r.n)}</td><td>${esc(r.name)}${r.note?`<div class="nt">${esc(r.note)}</div>`:''}</td><td class="a">${esc(r.a)||'—'}</td></tr>`).join('')}</tbody></table></div>
+  ${b.plans.length?`<h3 style="font-size:18px;color:var(--blue);margin:18px 0 8px">Чертежи</h3><div class="plans">${b.plans.map(p=>`<a class="plan" href="${depImg(p.file)}" target="_blank" rel="noopener"><img loading="lazy" src="${depImg(p.file)}" alt="${esc(p.title)}"><span>${esc(p.title.replace(b.name+', ',''))}</span></a>`).join('')}</div>`:''}</div>`;
 }
 function renderKpis(){
   const ws=S.works,open=ws.filter(w=>!isDone(w)).length,late=ws.filter(isLate).length;
