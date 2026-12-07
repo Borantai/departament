@@ -8,6 +8,7 @@ const scryptP = promisify(scrypt);
 export const WORKS = 'data/works.json';
 export const USERS = 'data/users.json';
 export const NOTIFS = 'data/notifs.json';
+export const AUDIT = 'data/audit.json'; // журнал заявок и действий с аккаунтами — видят только администраторы
 const SECRET_PATH = 'data/secret.json';
 export const MAX_FILE = 4 * 1024 * 1024; // предел тела запроса функции Vercel — 4,5 МБ
 
@@ -179,5 +180,17 @@ export async function notify(list) {
     });
   } catch (e) {
     console.error('notify', e);
+  }
+}
+
+// Журнал заявок: кто зарегистрировался, кто одобрил/отклонил/заблокировал. Сбой записи не ломает действие.
+export async function logEvent(e) {
+  try {
+    await mutate(AUDIT, () => [], (list) => {
+      list.unshift({ id: uid(), date: nowIso(), ...e });
+      list.splice(1000);
+    });
+  } catch (x) {
+    console.error('audit', x);
   }
 }

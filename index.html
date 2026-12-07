@@ -311,6 +311,10 @@ dialog::backdrop{background:rgba(20,40,60,.45)}
 details.hx summary{cursor:pointer;font-family:var(--hf);font-size:18px;color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:100;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 @media (max-width:760px){.toast{bottom:90px}}
+.arow{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.arow:last-child{border-bottom:0}
+.adot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}.abody{min-width:0;flex:1}
+.achips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.achips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.achips button.on{background:var(--ink,#1f4e79);color:#fff;border-color:transparent}
 </style>
 </head>
 <body>
@@ -465,7 +469,7 @@ async function enter(d){
 async function loadAll(){
   const [,u,n]=await Promise.all([call('/api/works'),call('/api/users'),call('/api/notifs')]);
   if(!S.stations)call('/api/stations',{quiet:true}).then(d=>{S.stations=d;if(S.route==='home')renderStLine()}).catch(()=>{});
-  S.users=u.users||[];S.notifs=n.notifs||[];S.unread=n.unread||0;
+  S.users=u.users||[];S.audit=u.audit||[];S.notifs=n.notifs||[];S.unread=n.unread||0;
   const meNow=S.users.find(x=>x.id===S.me.id);if(meNow)S.me={...S.me,...meNow};
   $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 }
@@ -725,6 +729,22 @@ function renderDocList(){
 }
 
 /* ---------- Сотрудники (админ) ---------- */
+const AEV={register:['Подал заявку','#3b7fb0'],approve:['Одобрен','#2e8b57'],reject:['Заявка отклонена','#c0392b'],role:['Смена роли','#8e6bb8'],block:['Заблокирован','#c0392b'],unblock:['Разблокирован','#2e8b57'],delete:['Удалён','#7f8c8d']};
+const AFLT={all:'Все',register:'Регистрации',approve:'Одобрено',reject:'Отклонено',other:'Прочее'};
+function auditHtml(){
+  const f=S.aflt||'all',all=S.audit||[];
+  const list=all.filter(e=>f==='all'||(f==='other'?!['register','approve','reject'].includes(e.type):e.type===f)).slice(0,S.amore?1000:40);
+  const dt=d=>new Date(d).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const row=e=>{const [t,c]=AEV[e.type]||[e.type,'#888'];
+    const extra=e.type==='register'?(e.admin?' · сразу администратор (по коду)':''):e.type==='approve'?` · как «${ROLE[e.role]||e.role}»`:e.type==='role'?` · ${ROLE[e.from]||e.from} → ${ROLE[e.role]||e.role}`:'';
+    return `<div class="arow"><span class="adot" style="background:${c}"></span><div class="abody"><div><b style="color:${c}">${t}</b>${esc(extra)} — <b>${esc(e.name||'')}</b></div>
+    <div class="meta">${[e.login&&'логин: '+e.login,e.pos,e.unit,e.phone].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+    <div class="meta"><span>${dt(e.date)}</span>${e.byName?`<span>кто: <b>${esc(e.byName)}</b></span>`:e.type==='register'?'<span>сам через форму</span>':''}</div></div></div>`};
+  return `<div class="sec" id="audit"><h2>Журнал заявок</h2><div class="mut small" style="margin:-4px 0 10px">Кто регистрировался, кто одобрял и отклонял заявки, менял роли и блокировал. Видят только администраторы.</div>
+  <div class="achips">${Object.entries(AFLT).map(([k,v])=>`<button data-aflt="${k}" class="${f===k?'on':''}">${v}</button>`).join('')}</div>
+  ${list.length?`<div class="nlist">${list.map(row).join('')}</div>`:'<div class="empty">Записей пока нет — журнал ведётся с момента обновления сайта.</div>'}
+  ${!S.amore&&all.length>40?'<button data-amore="1" style="margin-top:10px">Показать все</button>':''}</div>`;
+}
 function vTeam(){
   const pend=S.users.filter(u=>u.status==='pending'),act=S.users.filter(u=>u.status==='active'),blk=S.users.filter(u=>u.status==='blocked');
   const who=u=>`<div><b>${esc(u.name)}</b> ${u.status==='active'?`<span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span>`:''}<div class="meta">${[u.pos,u.unit,u.login&&'логин: '+u.login,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>`;
@@ -733,10 +753,13 @@ function vTeam(){
     <div class="uacts"><button class="pri" data-a="approve" data-r="employee" data-id="${u.id}">Одобрить</button><button data-a="approve" data-r="manager" data-id="${u.id}">Как руководителя</button><button class="danger" data-a="delete" data-id="${u.id}">Отклонить</button></div></div>`).join('')}</div>`:'<div class="empty">Новых заявок нет.</div>'}</div>
   <div class="sec"><h2>Активные · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
     <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}</div></div>`).join('')}</div></div>
+  ${auditHtml()}
   ${blk.length?`<div class="sec"><h2>Заблокированные</h2><div class="nlist">${blk.map(u=>`<div class="urow"><span class="av" style="background:var(--line2)">${esc(initials(u.name))}</span>${who(u)}<div class="uacts"><button data-a="unblock" data-id="${u.id}">Разблокировать</button><button class="danger" data-a="delete" data-id="${u.id}">Удалить</button></div></div>`).join('')}</div></div>`:''}
   </section>`;
-  const act2=async(el,b)=>{el.disabled=true;try{const d=await post('/api/users',b);S.users=d.users;renderChrome();vTeam();toast('Сохранено')}catch(x){toast(errText(x));el.disabled=false}};
-  $('#view').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  const act2=async(el,b)=>{el.disabled=true;try{const d=await post('/api/users',b);S.users=d.users;if(d.audit)S.audit=d.audit;renderChrome();vTeam();toast('Сохранено')}catch(x){toast(errText(x));el.disabled=false}};
+  $('#view').onclick=e=>{const fl=e.target.closest('[data-aflt]');if(fl){S.aflt=fl.dataset.aflt;vTeam();return}
+    if(e.target.closest('[data-amore]')){S.amore=1;vTeam();return}
+    const b=e.target.closest('button[data-a]');if(!b)return;
     if((b.dataset.a==='delete'||b.dataset.a==='block')&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно?';return}
     act2(b,{action:b.dataset.a,id:b.dataset.id,role:b.dataset.r})};
   $('#view').onchange=e=>{const s=e.target.closest('select[data-a=role]');if(s)act2(s,{action:'role',id:s.dataset.id,role:s.value})};
@@ -874,6 +897,7 @@ function openEdit(w){
   catch(x){showAuth(x.message==='auth'?'':errText(x))}
   setInterval(refresh,30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+  window.addEventListener('focus',refresh);
 })();
 }
 </script>

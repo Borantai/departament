@@ -1,7 +1,7 @@
 // Вход, регистрация, профиль.
 import {
   USERS, NOTIFS, HttpError, json, handle, str, body, readJSON, mutate, NOCHANGE, uid, nowIso,
-  hashPw, checkPw, makeToken, sessionCookie, auth, self, notify, safeEq,
+  hashPw, checkPw, makeToken, sessionCookie, auth, self, notify, safeEq, logEvent,
 } from './_lib.js';
 
 const LOGIN_RE = /^[a-z0-9._-]{3,32}$/;
@@ -39,6 +39,10 @@ export const POST = handle(async (req) => {
         pass, tv: 0, created: nowIso(),
       };
       list.push(created);
+    });
+    await logEvent({
+      type: 'register', uid: created.id, name, login, pos: created.pos, unit: created.unit, phone: created.phone,
+      admin: isAdmin,
     });
     if (isAdmin) {
       return json({ status: 'active', me: self(created), unread: 0 }, 200, { 'set-cookie': sessionCookie(await makeToken(created)) });
