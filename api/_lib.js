@@ -1,5 +1,5 @@
 // Общие функции API. Файл с «_» в начале Vercel не превращает в адрес.
-import { get, put, del, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put, del, head, BlobPreconditionFailedError, BlobNotFoundError } from '@vercel/blob';
 import { createHmac, randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -67,9 +67,28 @@ async function writeJSON(path, data, etag) {
 export const NOCHANGE = Symbol('nochange');
 
 // Прочитать → изменить → записать; при одновременной записи перечитать и повторить.
+// Для записи «версию» файла (etag) берём из API хранилища (head), а не из заголовка ответа
+// при чтении: CDN может сжать ответ и изменить etag, и тогда запись с проверкой версии
+// всегда отклоняется («Сейчас сохраняют несколько человек»). Содержимое сверяем с той же версией.
+const normTag = (e) => String(e || '').replace(/^W\//, '').replace(/-(gzip|br|zstd)"$/, '"');
+async function readForWrite(path, def) {
+  let h = null;
+  try { h = await head(path); } catch (e) { if (!(e instanceof BlobNotFoundError)) throw e; }
+  const r = await get(path, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
+  if (!h && !r) return { data: def(), etag: null };
+  if (!h || !r) return null; // файл только что создали/удалили — перечитать
+  if (r.statusCode !== 200) throw new Error('blob read ' + r.statusCode);
+  const text = await new Response(r.stream).text();
+  const same = normTag(r.blob.etag) === normTag(h.etag)
+    || Math.floor(r.blob.uploadedAt.getTime() / 1000) === Math.floor(h.uploadedAt.getTime() / 1000);
+  if (!same) return null; // прочитали другую версию, чем показал head — перечитать
+  return { data: JSON.parse(text), etag: h.etag };
+}
+
 export async function mutate(path, def, fn) {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const cur = await readJSON(path, def);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const cur = await readForWrite(path, def);
+    if (!cur) { await sleep(100 + 150 * attempt); continue; }
     if ((await fn(cur.data)) === NOCHANGE) return cur.data;
     try {
       await writeJSON(path, cur.data, cur.etag);
@@ -79,6 +98,7 @@ export async function mutate(path, def, fn) {
       return cur.data;
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError || !cur.etag) {
+        console.error('mutate retry', path, attempt, e?.name, e?.message);
         await sleep(50 + Math.random() * 150 * (attempt + 1));
         continue;
       }
