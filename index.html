@@ -462,7 +462,8 @@ $('#fUp').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g
 async function enter(d){
   S.me=d.me;S.unread=d.unread||0;
   $('#authpage').hidden=true;$('#app').hidden=false;
-  await loadAll();route();live();
+  const vp=call('/api/auth?v',{quiet:true}).catch(()=>null); // метку берём до данных, чтобы не пропустить изменение
+  await loadAll();route();live();S.ver=(await vp)?.v;
 }
 
 /* ---------- мгновенные обновления (Ably) ---------- */
@@ -489,6 +490,11 @@ async function loadAll(){
   S.users=u.users||[];S.audit=u.audit||[];S.notifs=n.notifs||[];S.unread=n.unread||0;
   const meNow=S.users.find(x=>x.id===S.me.id);if(meNow)S.me={...S.me,...meNow};
   $('#note').textContent='Обновлено в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+(LV.on?' · изменения приходят сразу':'');
+}
+// Раз в 15 с (и при возврате на вкладку) — один маленький запрос; данные скачиваем, только если что-то изменилось.
+async function tick(){
+  if(!S.me||document.visibilityState!=='visible')return;
+  try{const d=await call('/api/auth?v',{quiet:true});if(d.v!==S.ver){const was=S.ver;S.ver=d.v;if(was!==undefined)await refresh()}}catch{}
 }
 async function refresh(){
   if(!S.me)return;
@@ -914,10 +920,10 @@ function openEdit(w){
 (async()=>{
   try{const d=await call('/api/auth',{quiet:true});await enter(d)}
   catch(x){showAuth(x.message==='auth'?'':errText(x))}
-  setInterval(refresh,30000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
-  window.addEventListener('focus',refresh);
-  $('#dlg').addEventListener('close',()=>{if(S.stale)setTimeout(refresh,50)});
+  setInterval(tick,15000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick()});
+  window.addEventListener('focus',tick);
+  $('#dlg').addEventListener('close',()=>{if(S.stale)setTimeout(refresh,50);else tick()});
 })();
 }
 </script>

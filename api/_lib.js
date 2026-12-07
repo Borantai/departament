@@ -74,6 +74,7 @@ export async function mutate(path, def, fn) {
     try {
       await writeJSON(path, cur.data, cur.etag);
       if (path === WORKS || path === USERS) backup(path, cur.data);
+      await bumpVer();
       await ping(path.split('/').pop().replace('.json', ''));
       return cur.data;
     } catch (e) {
@@ -86,6 +87,20 @@ export async function mutate(path, def, fn) {
   }
   throw new HttpError(409, 'busy');
 }
+
+// Метка «когда что-то менялось». Браузеры раз в 15 с читают только её (один маленький запрос)
+// и скачивают все данные, лишь когда метка изменилась. В метке нет никаких данных.
+const VER = 'data/ver.json';
+async function bumpVer() {
+  try {
+    await put(VER, JSON.stringify({ v: Date.now() }), {
+      access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json',
+    });
+  } catch (e) {
+    console.error('ver', e?.message);
+  }
+}
+export const readVer = async () => (await readJSON(VER, () => ({ v: 0 }))).data.v || 0;
 
 // Резервная копия: последнее состояние каждого дня. Сбой копии не мешает сохранению.
 function backup(path, data) {

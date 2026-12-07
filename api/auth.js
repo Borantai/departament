@@ -1,7 +1,7 @@
 // Вход, регистрация, профиль.
 import {
   USERS, NOTIFS, HttpError, json, handle, str, body, readJSON, mutate, NOCHANGE, uid, nowIso,
-  hashPw, checkPw, makeToken, sessionCookie, auth, self, notify, safeEq, logEvent, liveToken,
+  hashPw, checkPw, makeToken, sessionCookie, auth, self, notify, safeEq, logEvent, liveToken, readVer,
 } from './_lib.js';
 
 const LOGIN_RE = /^[a-z0-9._-]{3,32}$/;
@@ -12,6 +12,10 @@ async function unreadOf(id) {
 }
 
 export const GET = handle(async (req) => {
+  // Лёгкая проверка «были ли изменения»: только метка времени, без данных и без входа.
+  if (new URL(req.url).searchParams.has('v')) {
+    return json({ v: await readVer() }, 200, { 'cache-control': 'no-store' });
+  }
   const { me } = await auth(req);
   if (new URL(req.url).searchParams.has('live')) return json(await liveToken(me));
   return json({ me: self(me), unread: await unreadOf(me.id) });
