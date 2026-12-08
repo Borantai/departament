@@ -632,8 +632,31 @@ async function vDepot(){
   renderDepot();
 }
 /* просмотр чертежа: перетаскивание, масштаб кнопками / Ctrl+колесо / двойной щелчок, точки-помещения */
+// Перетаскивание (мышь и палец), щипок двумя пальцами, Ctrl+колесо, двойной щелчок.
+// Тянуть можно с любого места, в том числе со здания/помещения: щелчок срабатывает, только если не тянули.
+function panZoom(svg,{get,set,zoom}){
+  const P=new Map();let st=null,dragged=false;
+  const pt=(cx,cy)=>{const r=svg.getBoundingClientRect(),V=get();return{x:V.x+(cx-r.left)/r.width*V.w,y:V.y+(cy-r.top)/r.height*V.h}};
+  const begin=()=>{const r=svg.getBoundingClientRect(),V=get(),ps=[...P.values()];
+    if(ps.length===1)st={k:1,cx:ps[0].x,cy:ps[0].y,V:{...V},r};
+    else if(ps.length>=2){const [a,b]=ps;st={k:2,d:Math.hypot(a.x-b.x,a.y-b.y)||1,m:pt((a.x+b.x)/2,(a.y+b.y)/2),V:{...V}}}};
+  svg.addEventListener('pointerdown',e=>{if(e.button>0)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});dragged=false;begin()});
+  svg.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!st)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(st.k===1){const dx=e.clientX-st.cx,dy=e.clientY-st.cy;
+      if(!dragged&&Math.hypot(dx,dy)<5)return;
+      if(!dragged){dragged=true;try{svg.setPointerCapture(e.pointerId)}catch{}svg.classList.add('drag')}
+      e.preventDefault();set({...st.V,x:st.V.x-dx/st.r.width*st.V.w,y:st.V.y-dy/st.r.height*st.V.h})}
+    else if(P.size>=2){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;dragged=true;e.preventDefault();
+      set({...st.V});zoom(d/st.d,st.m.x,st.m.y)}});
+  const end=e=>{P.delete(e.pointerId);svg.classList.remove('drag');if(P.size)begin();else st=null};
+  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  svg.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);
+  svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const p=pt(e.clientX,e.clientY);zoom(e.deltaY<0?1.25:.8,p.x,p.y)},{passive:false});
+  svg.addEventListener('dblclick',e=>{e.preventDefault();const p=pt(e.clientX,e.clientY);zoom(1.7,p.x,p.y)});
+  svg.addEventListener('dragstart',e=>e.preventDefault());
+}
 function mountViewer(box,{src,w,h,spots=[],onSpot,label='Чертёж'}){
-  box.innerHTML=`<div class="vtools"><button type="button" data-z="1" title="Приблизить">+</button><button type="button" data-z="-1" title="Отдалить">−</button><button type="button" data-z="0" title="Весь чертёж">⟲</button><a class="dl" href="${src}" target="_blank" rel="noopener">Открыть файл</a><span class="mut small">тащите мышью · Ctrl+колесо · двойной щелчок</span></div>
+  box.innerHTML=`<div class="vtools"><button type="button" data-z="1" title="Приблизить">+</button><button type="button" data-z="-1" title="Отдалить">−</button><button type="button" data-z="0" title="Весь чертёж">⟲</button><a class="dl" href="${src}" target="_blank" rel="noopener">Открыть файл</a><span class="mut small">${matchMedia('(pointer:coarse)').matches?'двигайте пальцем · разведите два пальца, чтобы приблизить':'тащите мышью · Ctrl+колесо · двойной щелчок'}</span></div>
   <svg class="vsvg" viewBox="0 0 ${w} ${h}" style="aspect-ratio:${w}/${h}" role="img" aria-label="${esc(label)}"><image href="${src}" width="${w}" height="${h}"/>${spots.map((s,i)=>s.w?`<rect class="vs" data-i="${i}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6"><title>${esc(s.label)}</title></rect>`:`<circle class="vs" data-i="${i}" cx="${s.x}" cy="${s.y}" r="${Math.max(7,w/160)}"><title>${esc(s.label)}</title></circle>`).join('')}</svg>`;
   const svg=box.querySelector('svg');let V={x:0,y:0,w,h};
   const set=()=>svg.setAttribute('viewBox',`${V.x} ${V.y} ${V.w} ${V.h}`);
@@ -641,16 +664,14 @@ function mountViewer(box,{src,w,h,spots=[],onSpot,label='Чертёж'}){
   const zoom=(f,cx,cy)=>{if(f===0){V={x:0,y:0,w,h}}else{const nw=Math.min(w,Math.max(w/14,V.w/f)),k=nw/V.w;cx??=V.x+V.w/2;cy??=V.y+V.h/2;V.x=cx-(cx-V.x)*k;V.y=cy-(cy-V.y)*k;V.w=nw;V.h*=k}clamp();set()};
   const pt=e=>{const r=svg.getBoundingClientRect();return{x:V.x+(e.clientX-r.left)/r.width*V.w,y:V.y+(e.clientY-r.top)/r.height*V.h}};
   box.querySelector('.vtools').onclick=e=>{const b=e.target.closest('[data-z]');if(b){const z=+b.dataset.z;zoom(z===0?0:z>0?1.6:1/1.6)}};
-  let d0=null;
-  svg.addEventListener('pointerdown',e=>{if(e.target.closest('.vs'))return;d0={cx:e.clientX,cy:e.clientY,x:V.x,y:V.y,r:svg.getBoundingClientRect()};svg.setPointerCapture(e.pointerId);svg.classList.add('drag')});
-  svg.addEventListener('pointermove',e=>{if(!d0)return;V.x=d0.x-(e.clientX-d0.cx)/d0.r.width*V.w;V.y=d0.y-(e.clientY-d0.cy)/d0.r.height*V.h;clamp();set()});
-  const up=()=>{d0=null;svg.classList.remove('drag')};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-  svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const p=pt(e);zoom(e.deltaY<0?1.25:.8,p.x,p.y)},{passive:false});
-  svg.addEventListener('dblclick',e=>{const p=pt(e);zoom(1.7,p.x,p.y)});
+  const fit=()=>{svg.style.touchAction=V.w<w-1?'none':'pan-y'};const set0=set;
+  const setV=()=>{set0();fit()};
+  panZoom(svg,{get:()=>V,set:v=>{V=v;clamp();setV()},zoom:(f,cx,cy)=>{zoom(f,cx,cy);fit()}});
+  box.querySelector('.vtools').addEventListener('click',fit);fit();
   svg.addEventListener('click',e=>{const s=e.target.closest('.vs');if(s&&onSpot)onSpot(+s.dataset.i)});
   return{
     mark(i){svg.querySelectorAll('.vs').forEach(n=>n.classList.toggle('on',+n.dataset.i===i))},
-    focus(i){const s=spots[i];if(!s)return;const cx=s.x+(s.w||0)/2,cy=s.y+(s.h||0)/2;V.w=Math.min(w,w/3);V.h=V.w*h/w;V.x=cx-V.w/2;V.y=cy-V.h/2;clamp();set();this.mark(i)}
+    focus(i){const s=spots[i];if(!s)return;const cx=s.x+(s.w||0)/2,cy=s.y+(s.h||0)/2;V.w=Math.min(w,w/3);V.h=V.w*h/w;V.x=cx-V.w/2;V.y=cy-V.h/2;clamp();set();fit();this.mark(i)}
   };
 }
 function renderDepot(){

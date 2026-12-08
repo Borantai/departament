@@ -412,7 +412,7 @@ let VB = null; // текущее окно просмотра {x,y,w,h}
 function renderTools(s) {
   const has = !!sheetOf(s, state.lvl), site = state.lvl === "site";
   $("ptools").innerHTML = (has && !site ? `<div class="seg" role="group" aria-label="Вид"><button data-view="plan" class="${state.view === "plan" ? "on" : ""}">Чертёж ЭП</button><button data-view="schema" class="${state.view !== "plan" ? "on" : ""}">Упрощённая схема</button></div>` : "<span></span>")
-    + (usePlan(s) ? `<div class="zoom"><button data-zoom="1" title="Приблизить">+</button><button data-zoom="-1" title="Отдалить">−</button><button data-zoom="0" title="Весь чертёж">⟲</button><span class="zh">тащите мышью · Ctrl+колесо</span></div>` : "");
+    + (usePlan(s) ? `<div class="zoom"><button data-zoom="1" title="Приблизить">+</button><button data-zoom="-1" title="Отдалить">−</button><button data-zoom="0" title="Весь чертёж">⟲</button><span class="zh">${matchMedia('(pointer:coarse)').matches?'двигайте пальцем · разведите два пальца, чтобы приблизить':'тащите мышью · Ctrl+колесо · двойной щелчок'}</span></div>` : "");
 }
 // помещения без номера в схеме — ищем по названию в экспликации (А/В латиницей и кириллицей)
 const ALIAS = { free: /зона без оплаты/, concourse: /платная зона/, tickets: /билетн|касс/, "wc-pass": /^санузел/,
@@ -441,7 +441,7 @@ function renderPlan(s) {
   svg.classList.add("plan");
   const key = s.id + "/" + state.lvl;
   if (!VB || VB.key !== key) VB = { key, x: 0, y: 0, w: pg.w, h: pg.h };
-  svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); fitTouch();
   svg.style.aspectRatio = pg.w + " / " + pg.h;
   const sel = problemsOf(s).find(p => p.id === state.pid);
   const selRoom = sel && sel.level === state.lvl ? roomNum(s, pg, levelOf(s, sel.level).rooms.find(r => r.id === sel.room)) : null;
@@ -487,20 +487,36 @@ function zoomPlan(f, cx, cy) {
   }
   VB.x = Math.max(0, Math.min(pg.w - VB.w, VB.x)); VB.y = Math.max(0, Math.min(pg.h - VB.h, VB.y));
   $("schema").setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  fitTouch();
 }
-{ // перетаскивание и масштаб колесом с Ctrl
-  const svg = document.getElementById("schema"); let d0 = null;
-  const pt = e => { const r = svg.getBoundingClientRect(); return { x: VB.x + (e.clientX - r.left) / r.width * VB.w, y: VB.y + (e.clientY - r.top) / r.height * VB.h, r }; };
-  svg.addEventListener("pointerdown", e => { if (!svg.classList.contains("plan") || e.target.closest(".mk,.hs")) return; d0 = { cx: e.clientX, cy: e.clientY, x: VB.x, y: VB.y, r: svg.getBoundingClientRect(), moved: false }; svg.setPointerCapture(e.pointerId); svg.classList.add("drag"); });
-  svg.addEventListener("pointermove", e => { if (!d0) return; const pg = pageOf(station()); const dx = (e.clientX - d0.cx) / d0.r.width * VB.w, dy = (e.clientY - d0.cy) / d0.r.height * VB.h; if (Math.abs(dx) + Math.abs(dy) > 2) d0.moved = true; VB.x = Math.max(0, Math.min(pg.w - VB.w, d0.x - dx)); VB.y = Math.max(0, Math.min(pg.h - VB.h, d0.y - dy)); svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); });
-  const up = () => { d0 = null; svg.classList.remove("drag"); };
-  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-  svg.addEventListener("wheel", e => { if (!svg.classList.contains("plan") || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const p = pt(e); zoomPlan(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, { passive: false });
-  svg.addEventListener("dblclick", e => { if (!svg.classList.contains("plan")) return; const p = pt(e); zoomPlan(1.6, p.x, p.y); });
+// Пока чертёж не увеличен — страницу можно листать пальцем поверх него; увеличен — палец двигает чертёж.
+function fitTouch() { const pg = pageOf(station()); $("schema").style.touchAction = VB && pg && VB.w < pg.w - 1 ? "none" : "pan-y"; }
+{ // перетаскивание (мышь и палец, с любого места, в том числе с помещения), щипок, Ctrl+колесо, двойной щелчок
+  const svg = document.getElementById("schema"); const P = new Map(); let st = null, dragged = false;
+  const on = () => svg.classList.contains("plan") && VB;
+  const pt = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: VB.x + (cx - r.left) / r.width * VB.w, y: VB.y + (cy - r.top) / r.height * VB.h }; };
+  const setVB = (x, y) => { const pg = pageOf(station()); VB.x = Math.max(0, Math.min(pg.w - VB.w, x)); VB.y = Math.max(0, Math.min(pg.h - VB.h, y)); svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); };
+  const begin = () => { const ps = [...P.values()];
+    if (ps.length === 1) st = { k: 1, cx: ps[0].x, cy: ps[0].y, x: VB.x, y: VB.y, r: svg.getBoundingClientRect() };
+    else if (ps.length >= 2) { const [a, b] = ps; st = { k: 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, m: pt((a.x + b.x) / 2, (a.y + b.y) / 2), V: { ...VB } }; } };
+  svg.addEventListener("pointerdown", e => { if (!on() || e.button > 0) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); dragged = false; begin(); });
+  svg.addEventListener("pointermove", e => { if (!on() || !st || !P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (st.k === 1) { const dx = e.clientX - st.cx, dy = e.clientY - st.cy;
+      if (!dragged && Math.hypot(dx, dy) < 5) return;
+      if (!dragged) { dragged = true; try { svg.setPointerCapture(e.pointerId); } catch {} svg.classList.add("drag"); }
+      e.preventDefault(); setVB(st.x - dx / st.r.width * VB.w, st.y - dy / st.r.height * VB.h); }
+    else if (P.size >= 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y) || 1; dragged = true; e.preventDefault();
+      VB = { ...st.V }; zoomPlan(d / st.d, st.m.x, st.m.y); } });
+  const end = e => { P.delete(e.pointerId); svg.classList.remove("drag"); if (P.size) begin(); else st = null; };
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  svg.addEventListener("wheel", e => { if (!on() || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const p = pt(e.clientX, e.clientY); zoomPlan(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, { passive: false });
+  svg.addEventListener("dblclick", e => { if (!on()) return; e.preventDefault(); const p = pt(e.clientX, e.clientY); zoomPlan(1.6, p.x, p.y); });
+  svg.addEventListener("dragstart", e => e.preventDefault());
 }
 
 function renderSchema(s) {
-  $("schema").classList.remove("plan"); $("schema").style.aspectRatio = ""; $("schema").setAttribute("viewBox", "0 0 1000 440"); $("roominfo").hidden = true;
+  $("schema").style.touchAction = ""; $("schema").classList.remove("plan"); $("schema").style.aspectRatio = ""; $("schema").setAttribute("viewBox", "0 0 1000 440"); $("roominfo").hidden = true;
   const lvl = levelOf(s, state.lvl);
   const sel = problemsOf(s).find(p => p.id === state.pid);
   const tracks = lvl.rooms.filter(r => r.kind === "track");
