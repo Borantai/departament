@@ -334,6 +334,23 @@ details.hx summary{cursor:pointer;font-family:var(--hf);font-size:18px;color:var
 .cb.wa{color:#128c4a;border-color:#bfe5cf}
 .cb:hover{border-color:currentColor}
 .uacts .cbtns{margin-left:0}
+/* личное пространство */
+.spbar{display:grid;gap:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.spbar .track{height:8px;border-radius:99px;background:#eef1f5;overflow:hidden}.spbar .track i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.spbar .track i.full{background:#c0392b}
+.drop{margin-top:14px;border:2px dashed var(--line2);border-radius:var(--r);padding:22px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;text-align:center;color:var(--mut,#6b7785);background:#fafbfd}
+.drop.over{border-color:var(--blue);background:#eef4fd;color:var(--blue-d)}
+.drop label.btnf{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.uplist{display:grid;gap:6px;margin-top:10px}.uprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+.uprow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uprow .bar{grid-column:1/-1;height:5px;border-radius:99px;background:#eef1f5;overflow:hidden}.uprow .bar i{display:block;height:100%;background:var(--blue)}
+.uprow.err{border-color:#f0b3b5;background:#fdf3f3}.uprow.err .st{color:#c0392b}.uprow.ok .st{color:#2e8b57}
+.dprev video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.dprev .play{position:absolute;inset:auto auto 8px 8px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;font-size:11px;font-weight:700;padding:2px 7px;font-style:normal}
+.dacts{display:flex;gap:6px;margin:0 12px 12px}.dacts .dl{flex:1;justify-content:center;margin:0}
+.dacts button{min-height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;cursor:pointer;font:inherit;font-size:13px}
+.dacts button.danger{color:#c0392b}
+.sphero{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.lockn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut,#6b7785)}.lockn .i{width:16px;height:16px}
 @media (max-width:640px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dcard .dl{margin:0 8px 8px;padding:0 8px}.dbody{padding:8px}}
 </style>
 </head>
@@ -423,12 +440,12 @@ const P={
  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  x:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||''}</svg>`;
-const ROUTES={home:'Главная',stations:'Станции',depot:'Депо',tasks:'Мои задания',notifs:'Уведомления',docs:'Документы',team:'Сотрудники',profile:'Профиль'};
+const ROUTES={home:'Главная',stations:'Станции',depot:'Депо',tasks:'Мои задания',notifs:'Уведомления',docs:'Документы',team:'Сотрудники',profile:'Профиль',space:'Личное пространство'};
 const SHORT={home:'Главная',stations:'Станции',depot:'Депо',tasks:'Задания',notifs:'Новое',docs:'Файлы',team:'Люди',profile:'Профиль'};
 const ROLE={admin:'Администратор',manager:'Руководитель',employee:'Сотрудник'};
 const COLORS=['#c9d3dc','#9cc0d8','#6aa3c6','#e0a63a','#3a81ad','#2c6a91','#bdd63f'];
 const MAXF=4*1024*1024;
-const ERR={auth:'Сессия истекла — войдите снова.',badlogin:'Неверный логин или пароль.',pending:'Ваша заявка ещё не одобрена администратором.',blocked:'Аккаунт заблокирован. Обратитесь к администратору.',locked:'Слишком много неверных попыток. Попробуйте через 10 минут.',exists:'Такой логин уже занят — выберите другой.',admincode:'Неверный код администратора.',bad:'Проверьте, правильно ли заполнены поля.',forbidden:'Недостаточно прав для этого действия.',notassignee:'Это может делать только исполнитель задания.',notfound:'Не найдено — возможно, уже удалено. Список обновлён.',busy:'Сейчас сохраняют несколько человек. Повторите через пару секунд.',storage:'Хранилище временно недоступно, ничего не изменено. Попробуйте через минуту.',toolarge:'Файл больше 4 МБ — сожмите его или разбейте на части.',toomany:'В задании уже слишком много файлов.',badold:'Текущий пароль указан неверно.',badassignee:'Исполнитель не найден или ещё не одобрен.',self:'Свою роль и доступ изменить нельзя.',net:'Нет связи с сервером. Проверьте интернет.'};
+const ERR={auth:'Сессия истекла — войдите снова.',badlogin:'Неверный логин или пароль.',pending:'Ваша заявка ещё не одобрена администратором.',blocked:'Аккаунт заблокирован. Обратитесь к администратору.',locked:'Слишком много неверных попыток. Попробуйте через 10 минут.',exists:'Такой логин уже занят — выберите другой.',admincode:'Неверный код администратора.',bad:'Проверьте, правильно ли заполнены поля.',forbidden:'Недостаточно прав для этого действия.',notassignee:'Это может делать только исполнитель задания.',notfound:'Не найдено — возможно, уже удалено. Список обновлён.',busy:'Сейчас сохраняют несколько человек. Повторите через пару секунд.',storage:'Хранилище временно недоступно, ничего не изменено. Попробуйте через минуту.',toolarge:'Файл больше 4 МБ — сожмите его или разбейте на части.',toomany:'В задании уже слишком много файлов.',quota:'Не хватает места в личном пространстве.',badold:'Текущий пароль указан неверно.',badassignee:'Исполнитель не найден или ещё не одобрен.',self:'Свою роль и доступ изменить нельзя.',net:'Нет связи с сервером. Проверьте интернет.'};
 const errText=e=>ERR[e&&e.message]||ERR.net;
 
 const $=s=>document.querySelector(s);
@@ -553,7 +570,7 @@ addEventListener('hashchange',()=>{if(S.me)route()});
 $('#meBtn').onclick=()=>{location.hash='#/profile'};
 $('#addBtn').onclick=()=>openNew();
 
-function renderView(){$('#view').onclick=null;$('#view').onchange=null;({home:vHome,stations:vStations,depot:vDepot,tasks:vTasks,notifs:vNotifs,docs:vDocs,team:vTeam,profile:vProfile})[S.route]()}
+function renderView(){$('#view').onclick=null;$('#view').onchange=null;({home:vHome,stations:vStations,depot:vDepot,tasks:vTasks,notifs:vNotifs,docs:vDocs,team:vTeam,profile:vProfile,space:vSpace})[S.route]()}
 function partial(){
   if(S.route==='home'){renderKpis();renderTiles();renderHomeList();if(!S.stSel)renderStLine()}
   else if(S.route==='tasks')vTasks();
@@ -870,7 +887,7 @@ function vTeam(){
   <div class="sec"><h2>Заявки на регистрацию${pend.length?` · ${pend.length}`:''}</h2>${pend.length?`<div class="nlist">${pend.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
     <div class="uacts"><button class="pri" data-a="approve" data-r="employee" data-id="${u.id}">Одобрить</button><button data-a="approve" data-r="manager" data-id="${u.id}">Как руководителя</button><button class="danger" data-a="delete" data-id="${u.id}">Отклонить</button></div></div>`).join('')}</div>`:'<div class="empty">Новых заявок нет.</div>'}</div>
   <div class="sec"><h2>Активные · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
-    <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}</div></div>`).join('')}</div></div>
+    <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}<a class="cb" href="#/space/${esc(u.id)}" title="Личное пространство сотрудника">${I('lock')}Пространство</a></div></div>`).join('')}</div></div>
   ${auditHtml()}
   ${blk.length?`<div class="sec"><h2>Заблокированные</h2><div class="nlist">${blk.map(u=>`<div class="urow"><span class="av" style="background:var(--line2)">${esc(initials(u.name))}</span>${who(u)}<div class="uacts"><button data-a="unblock" data-id="${u.id}">Разблокировать</button><button class="danger" data-a="delete" data-id="${u.id}">Удалить</button></div></div>`).join('')}</div></div>`:''}
   </section>`;
@@ -883,12 +900,105 @@ function vTeam(){
   $('#view').onchange=e=>{const s=e.target.closest('select[data-a=role]');if(s)act2(s,{action:'role',id:s.dataset.id,role:s.value})};
 }
 
+/* ---------- Личное пространство ---------- */
+// Свои файлы сотрудника. Видят только он сам и администратор. Большие файлы (видео до 200 МБ)
+// браузер отправляет сразу в хранилище по разовому ключу — без предела 4 МБ.
+const SK={all:'Все',img:'Фото',video:'Видео',doc:'Документы',pres:'Презентации',other:'Другое'};
+const skind=f=>{const t=f.type||'',n=String(f.name||'').toLowerCase();
+  if(/^image\//.test(t)||/\.(jpe?g|png|webp|gif|heic)$/.test(n))return'img';
+  if(/^video\//.test(t)||/\.(mp4|mov|webm|avi|mkv|3gp)$/.test(n))return'video';
+  if(/\.(pptx?|ppsx?|key|odp)$/.test(n)||/presentation|powerpoint/.test(t))return'pres';
+  if(/\.(pdf|docx?|xlsx?|xlsm|txt|rtf|odt|ods|csv|dwg)$/.test(n)||/pdf|word|excel|spreadsheet|^text\//.test(t))return'doc';
+  return'other'};
+const spUrl=(uid,f,dl)=>`/api/space?uid=${enc(uid)}&file=${enc(f.id)}${dl?'&dl=1':''}`;
+let BLOBC=null;
+async function vSpace(){
+  const uid=location.hash.replace(/^#\/?/,'').split('/')[1]||S.me.id;
+  if(uid!==S.me.id&&S.me.role!=='admin'){location.hash='#/space';return}
+  const own=uid===S.me.id,who=own?S.me:userById(uid);
+  if(!S.sp||S.sp.uid!==uid)S.sp={uid,data:null,k:'all',q:'',ups:[]};
+  $('#view').innerHTML=intro(own?'Личное пространство':'Пространство: '+esc(who?.name||'сотрудник'),
+    own?'Ваши фото, видео, отчёты и презентации. Видите только вы — и администратор сайта.':'Вы видите это как администратор. Сотрудник видит только своё.',
+    own?'':`<a class="dl" href="#/team">← К сотрудникам</a>`)+
+  `<section class="wrap"><div class="spbar" id="spbar"><span class="mut">Загрузка…</span></div>
+   <div class="drop" id="drop"><span>Перетащите файлы сюда или</span><label class="btnf">${I('down')}Выбрать файлы<input type="file" id="spf" multiple hidden></label><span class="small">Фото, видео, PDF, Word, Excel, PowerPoint — до 200 МБ за файл</span></div>
+   <div class="uplist" id="spup"></div>
+   <div class="listhead"><h2>Файлы</h2><div class="filters"><div class="achips" id="spk" style="margin:0">${Object.entries(SK).map(([k,v])=>`<button data-sk="${k}" class="${S.sp.k===k?'on':''}">${v}</button>`).join('')}</div><input id="spq" type="search" placeholder="Поиск по названию" aria-label="Поиск по файлам"></div></div>
+   <div id="spl"></div></section>`;
+  $('#spq').value=S.sp.q;$('#spq').oninput=e=>{S.sp.q=e.target.value;renderSpace()};
+  $('#spk').onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;S.sp.k=b.dataset.sk;$('#spk').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderSpace()};
+  $('#spf').onchange=e=>{const fs=[...e.target.files];e.target.value='';spUpload(fs)};
+  const dz=$('#drop');
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');spUpload([...e.dataTransfer.files])};
+  $('#spl').onclick=spClick;
+  renderUps();
+  try{S.sp.data=await call('/api/space?uid='+enc(uid))}catch(x){$('#spl').innerHTML=`<div class="empty">${esc(errText(x))}</div>`;$('#spbar').innerHTML='';return}
+  if(S.route==='space'&&S.sp.uid===uid)renderSpace();
+}
+function renderSpace(){
+  const d=S.sp.data;if(!d||!$('#spl'))return;
+  const pc=Math.min(100,d.used/d.quota*100);
+  $('#spbar').innerHTML=`<div class="sphero"><b>Занято ${fmtSize(d.used)} из ${fmtSize(d.quota)} · файлов: ${d.files.length}</b><span class="lockn">${I('lock')}Только ${d.owner.id===S.me.id?'вы':esc(d.owner.name)} и администратор</span></div><div class="track"><i class="${pc>90?'full':''}" style="width:${pc.toFixed(1)}%"></i></div>`;
+  const q=S.sp.q.trim().toLowerCase(),k=S.sp.k;
+  let rows=d.files;if(k!=='all')rows=rows.filter(f=>skind(f)===k);if(q)rows=rows.filter(f=>f.name.toLowerCase().includes(q));
+  const uid=S.sp.uid;
+  $('#spl').innerHTML=rows.length?`<div class="dgrid">${rows.map(f=>{const kd=skind(f),u=spUrl(uid,f),ext=(f.name.includes('.')?f.name.split('.').pop():'').slice(0,5).toUpperCase(),pdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+    return `<div class="dcard"><a class="dprev ${pdf?'pdf':''}" href="${u}" target="_blank" rel="noopener" title="Открыть «${esc(f.name)}»">${
+      kd==='img'?`<img loading="lazy" src="${u}" alt="">`:kd==='video'?`<video src="${u}#t=0.5" preload="metadata" muted playsinline></video><i class="play">▶ ВИДЕО</i>`:pdf?`<span class="pdfp" data-pdf="sp-${esc(f.id)}" data-src="${u}">${I('file')}</span><i class="badge">PDF</i>`:`<span class="ext">${I('file')}<b>${esc(ext||'ФАЙЛ')}</b></span>`}</a>
+    <div class="dbody"><div class="dname" title="${esc(f.name)}">${esc(f.name)}</div><div class="meta"><span>${fmtDT(f.date)}</span><span>${fmtSize(f.size)}</span>${f.uid!==uid?`<span>загрузил(а): ${esc(f.by)}</span>`:''}</div></div>
+    <div class="dacts"><a class="dl" href="${spUrl(uid,f,1)}" download="${esc(f.name)}">${I('down')}Скачать</a><button data-ren="${esc(f.id)}" title="Переименовать">✎</button><button class="danger" data-del="${esc(f.id)}" title="Удалить">✕</button></div></div>`}).join('')}</div>`
+    :`<div class="empty">${q||k!=='all'?'Ничего не найдено.':'Здесь пока пусто. Загрузите фото, видео, отчёты или презентации — их увидите только вы.'}</div>`;
+  if(docIO)docIO.disconnect();
+  docIO=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){docIO.unobserve(x.target);pdfThumb(x.target)}}),{rootMargin:'200px'});
+  document.querySelectorAll('#spl .pdfp').forEach(el=>docIO.observe(el));
+}
+async function spClick(e){
+  const r=e.target.closest('[data-ren]'),dl=e.target.closest('[data-del]');if(!r&&!dl)return;
+  const d=S.sp.data,id=(r||dl).dataset[r?'ren':'del'],f=d.files.find(x=>x.id===id);if(!f)return;
+  try{
+    if(r){const n=prompt('Новое название файла:',f.name);if(!n||n.trim()===f.name)return;S.sp.data=await post('/api/space',{action:'rename',uid:S.sp.uid,id,name:n.trim()});toast('Переименовано')}
+    else{if(!confirm(`Удалить «${f.name}»? Восстановить файл будет нельзя.`))return;S.sp.data=await post('/api/space',{action:'delete',uid:S.sp.uid,id});toast('Файл удалён')}
+    renderSpace();
+  }catch(x){toast(errText(x))}
+}
+function renderUps(){
+  const el=$('#spup');if(!el)return;
+  el.innerHTML=S.sp.ups.map(u=>`<div class="uprow ${u.err?'err':u.done?'ok':''}"><span class="nm">${esc(u.name)} · ${fmtSize(u.size)}</span><span class="st">${u.err?esc(u.err):u.done?'Готово':u.pc+'%'}</span>${u.err||u.done?'':`<span class="bar"><i style="width:${u.pc}%"></i></span>`}</div>`).join('');
+}
+async function spUpload(files){
+  if(!files.length)return;
+  const sp=S.sp,d=sp.data;
+  if(!d){toast('Подождите — список ещё загружается');return}
+  if(!BLOBC)try{BLOBC=await import('/vendor/blob/client.mjs')}catch{toast(ERR.net);return}
+  sp.ups=sp.ups.filter(u=>!u.done&&!u.err);
+  let free=d.quota-d.used;
+  const jobs=files.map(f=>{const u={name:f.name,size:f.size,pc:0,file:f};
+    if(f.size>d.maxSize)u.err='Больше 200 МБ';else if(f.size>free)u.err='Не хватает места';else if(!f.size)u.err='Пустой файл';else free-=f.size;
+    sp.ups.push(u);return u});
+  renderUps();
+  for(const u of jobs){
+    if(u.err)continue;
+    const ext=(u.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
+    const path=`space/${sp.uid}/${newId()}${ext}`;
+    try{
+      await BLOBC.upload(path,u.file,{access:'private',handleUploadUrl:'/api/space?upload',clientPayload:sp.uid,multipart:u.size>20*1024*1024,contentType:u.file.type||undefined,
+        onUploadProgress:e=>{u.pc=Math.round(e.percentage||0);if(S.sp===sp)renderUps()}});
+      sp.data=await post('/api/space',{action:'add',uid:sp.uid,path,name:u.name,type:u.file.type});
+      u.done=true;u.file=null;
+    }catch(x){u.err=/quota|exceed|large|size/i.test(String(x&&x.message))?'Не хватает места или файл слишком большой':errText(x)}
+    if(S.sp===sp){renderUps();renderSpace()}
+  }
+  const ok=jobs.filter(u=>u.done).length;if(ok)toast(`Загружено файлов: ${ok}`);
+}
+
 /* ---------- Профиль ---------- */
 function vProfile(){
   const me=S.me,mine=S.works.filter(w=>w.assignee===me.id),open=mine.filter(w=>!isDone(w)).length,late=mine.filter(isLate).length;
   $('#view').innerHTML=intro('Профиль','')+`<section class="wrap"><div class="cards2">
   <div class="panel"><div class="phero"><span class="av big">${esc(initials(me.name))}</span><div><h2 style="color:var(--ink)">${esc(me.name)}</h2><div class="meta"><span class="role ${me.role==='admin'?'admin':''}">${ROLE[me.role]}</span><span>логин: ${esc(me.login||'')}</span></div></div></div>
    <div class="facts"><div><span>Мои задания</span>${mine.length}</div><div><span>В работе</span>${open}</div><div><span>Просрочено</span>${late}</div></div>
+   <a class="dl" href="#/space" style="justify-content:center">${I('lock')}Моё личное пространство — фото, видео, отчёты</a>
    <button type="button" id="logout">Выйти из аккаунта</button></div>
   <form class="panel" id="pf"><h2>Мои данные</h2>
    <label class="f">ФИО<input name="name" value="${esc(me.name)}" required minlength="3"></label>
