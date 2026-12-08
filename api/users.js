@@ -55,5 +55,11 @@ export const POST = handle(async (req) => {
   });
   await logEvent({ ...ev, by: me.id, byName: me.name });
   if (note) await notify([{ to: target.id, text: note }]);
+  // Другим администраторам — кто разобрал заявку (чтобы не разбирали дважды)
+  if (ev.type === 'approve' || ev.type === 'reject') {
+    const what = ev.type === 'approve' ? 'одобрил(а) заявку' : 'отклонил(а) заявку';
+    await notify(users.filter((u) => u.role === 'admin' && u.status === 'active' && u.id !== me.id)
+      .map((a) => ({ to: a.id, text: `${me.name} ${what}: ${target.name}` })));
+  }
   return json({ users: users.map(adminView), audit: await auditOf() });
 });
