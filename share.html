@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Замечание · Tarlan Astana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--blue:#0757D5;--lime:#4FB3E8;--bg:#F4F7FB;--ink:#1C2A44;--muted:#5F6B80;--line:#DEE3E9;--soft:#F1F5FB;
+  --st-open:#E5484D;--st-work:#F2A93B;--st-done:#9AA0A6;--ok:#1F8A4C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Rubik,system-ui,"Segoe UI",sans-serif}
+h1,h2{font-family:Oswald,Rubik,sans-serif;font-weight:500;letter-spacing:.02em;margin:0}
+.top{background:#fff;border-top:5px solid var(--blue);border-bottom:1px solid var(--line)}
+.top-in{max-width:720px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font:600 15px Oswald,sans-serif;box-shadow:inset 0 -5px 0 var(--lime)}
+.top small{display:block;color:var(--muted);font-size:12px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.pill{display:inline-block;color:#fff;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:500}
+h1{font-size:22px;line-height:1.2;margin:8px 0 10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+h2{font-size:15px;text-transform:uppercase;margin-bottom:10px}
+.ph{display:flex;flex-wrap:wrap;gap:8px}
+.ph a{display:block;width:104px;height:104px;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--soft)}
+.ph a.after{border-color:var(--ok)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.muted{color:var(--muted)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:500;border-radius:10px;padding:12px 18px;border:1px solid var(--line);background:#fff;cursor:pointer;min-height:48px}
+.btn.main{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.cam{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.msg{padding:12px 14px;border-radius:10px;background:#E5F4EA;color:#145C33;margin-top:12px}
+.err{background:#FDECEC;color:#8A1F23}
+.hist{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
+.center{text-align:center;padding:40px 16px}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><div class="mark">CTS</div><div><b>Замечание на станции</b><small>Реестр работ департамента · Tarlan Astana</small></div></div></header>
+<main id="app"><div class="center muted">Загрузка…</div></main>
+<script>
+// Страница по ссылке для подрядчика: одно замечание, фото «после» и отметка «Устранено».
+// Ключ ссылки — после «#», он не уходит в журналы и в адрес перехода.
+const T = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COLORS = { open: "var(--st-open)", work: "var(--st-work)", done: "var(--ok)" };
+const ERRS = { notfound: "Ссылка недействительна: её отозвали или замечание удалено. Обратитесь к тому, кто её прислал.",
+  expired: "Срок действия ссылки истёк. Попросите прислать новую.", toolarge: "Фото слишком большое.",
+  toomany: "К замечанию уже прикреплено 20 фото.", busy: "Сервер занят. Повторите через пару секунд.",
+  net: "Нет связи с сервером. Проверьте интернет.", format: "Этот формат фото не поддерживается — сохраните снимок как JPEG.", bad: "Не получилось. Попробуйте ещё раз." };
+const errMsg = x => ERRS[x.message] || "Не получилось. Попробуйте ещё раз.";
+const dt = d => new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+const base = "/api/problems?share=" + encodeURIComponent(T);
+let P = null, busy = false;
+
+async function api(url, o = {}) {
+  let r; try { r = await fetch(url, { cache: "no-store", credentials: "omit", ...o }); } catch { throw new Error("net"); }
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) throw new Error(d.error || "net");
+  return d;
+}
+async function shrink(file) {
+  const ok = /^image\/(jpeg|png|webp)$/.test(file.type);
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+    if (b && (!ok || b.size < file.size)) return b;
+  } catch {}
+  if (ok) return file;
+  throw new Error("format");
+}
+const who = () => ($("who") ? $("who").value.trim() : localStorage.getItem("share-who") || "").slice(0, 80);
+function say(t, bad) { const m = $("msg"); if (m) { m.hidden = !t; m.textContent = t || ""; m.className = "msg" + (bad ? " err" : ""); } }
+
+function render() {
+  const p = P, before = p.photos.filter(f => f.kind !== "after"), after = p.photos.filter(f => f.kind === "after");
+  const img = f => `<a href="${base}&photo=${encodeURIComponent(f.id)}" target="_blank" rel="noopener" class="${f.kind}" title="${esc(f.by + ", " + dt(f.date))}"><img src="${base}&photo=${encodeURIComponent(f.id)}" alt="Фото" loading="lazy"></a>`;
+  const done = p.status === "done";
+  $("app").innerHTML = `
+  <section class="card">
+    <span class="pill" style="background:${COLORS[p.status] || "#999"}">${esc(p.statusName)}</span>
+    <h1>${esc(p.title)}</h1>
+    <dl>
+      <dt>Станция</dt><dd>${esc(p.st)} «${esc(p.stName)}»${p.level ? " · " + esc(p.level) : ""}</dd>
+      ${p.location ? `<dt>Где</dt><dd>${esc(p.location)}</dd>` : ""}
+      ${p.description ? `<dt>Описание</dt><dd>${esc(p.description)}</dd>` : ""}
+      ${p.category ? `<dt>Категория</dt><dd>${esc(p.category)}</dd>` : ""}
+      ${p.opened ? `<dt>Выявлено</dt><dd>${esc(p.opened.split("-").reverse().join("."))}</dd>` : ""}
+    </dl>
+  </section>
+  <section class="card"><h2>Фото «до» <span class="muted">${before.length || "нет"}</span></h2>${before.length ? `<div class="ph">${before.map(img).join("")}</div>` : ""}</section>
+  <section class="card"><h2>Фото «после» <span class="muted">${after.length || "нет"}</span></h2>${after.length ? `<div class="ph">${after.map(img).join("")}</div>` : `<p class="muted" style="margin:0">Сфотографируйте результат работ — так заказчик увидит, что исправлено.</p>`}
+    <label class="f" for="who">Ваше имя и организация</label>
+    <input type="text" id="who" maxlength="80" placeholder="Например: Иванов А., ТОО «Стройсервис»" value="${esc(localStorage.getItem("share-who") || "")}">
+    <div class="row"><label class="btn cam">📷 Добавить фото «после»<input type="file" accept="image/*" multiple id="file" hidden></label></div>
+    ${done ? `<div class="msg">Замечание отмечено как устранённое. Если нужно, добавьте ещё фото или комментарий.</div>` : ""}
+    <label class="f" for="note">Комментарий (необязательно)</label>
+    <textarea id="note" maxlength="1000" placeholder="Что сделано"></textarea>
+    <div class="row"><button class="btn main" id="done">${done ? "Отправить комментарий" : "✓ Устранено"}</button></div>
+    <div id="msg" class="msg" hidden></div>
+  </section>
+  ${p.history.length ? `<section class="card"><h2>История</h2><ul class="hist">${p.history.slice().reverse().map(h => `<li>${dt(h.date)} · ${esc(h.by)}${h.status ? " → " + esc({ open: "Открыто", work: "В работе", done: "Устранено" }[h.status] || h.status) : ""}${h.note ? " · " + esc(h.note) : ""}</li>`).join("")}</ul></section>` : ""}
+  <p class="muted" style="font-size:12.5px;text-align:center">Ссылку прислал(а) ${esc(p.by)}. Действует до ${dt(p.exp)}.</p>`;
+  $("who").addEventListener("change", e => localStorage.setItem("share-who", e.target.value.trim()));
+  $("file").addEventListener("change", upload);
+  $("done").addEventListener("click", markDone);
+}
+async function upload(e) {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length || busy) return;
+  if (!who()) { say("Укажите имя и организацию — чтобы было видно, кто приложил фото.", true); $("who").focus(); return; }
+  localStorage.setItem("share-who", who());
+  busy = true;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      say(`Загружаю фото ${i + 1} из ${files.length}…`);
+      const b = await shrink(files[i]);
+      P = await api(`${base}&action=photo&who=${encodeURIComponent(who())}`, { method: "POST", headers: { "content-type": b.type }, body: b });
+    }
+    const note = $("note").value; render(); $("note").value = note; say("Фото добавлено. Теперь нажмите «Устранено», если работы закончены.");
+  } catch (x) { say(errMsg(x), true); }
+  busy = false;
+}
+async function markDone() {
+  if (busy) return;
+  if (!who()) { say("Укажите имя и организацию.", true); $("who").focus(); return; }
+  const note = $("note").value.trim();
+  if (P.status === "done" && !note) { say("Напишите комментарий.", true); return; }
+  if (P.status !== "done" && !P.photos.some(f => f.kind === "after") && !confirm("Фото «после» не приложено. Отметить устранённым без фото?")) return;
+  localStorage.setItem("share-who", who());
+  busy = true; $("done").disabled = true;
+  try {
+    P = await api(base, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "done", note, who: who() }) });
+    render(); say("Спасибо! Заказчик получил уведомление.");
+  } catch (x) { say(errMsg(x), true); $("done").disabled = false; }
+  busy = false;
+}
+(async () => {
+  if (!T) { $("app").innerHTML = `<div class="card center">${ERRS.notfound}</div>`; return; }
+  try { P = await api(base); render(); }
+  catch (x) { $("app").innerHTML = `<div class="card center">${esc(errMsg(x))}</div>`; }
+})();
+</script>
+</body>
+</html>

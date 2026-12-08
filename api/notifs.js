@@ -1,8 +1,10 @@
 // Уведомления текущего пользователя.
 import { NOTIFS, json, handle, body, readJSON, mutate, NOCHANGE, auth } from './_lib.js';
+import { remindRounds } from './problems.js';
 
 export const GET = handle(async (req) => {
   const { me } = await auth(req);
+  await remindRounds(); // напоминания об обходах по графику (без отдельного планировщика)
   const { data } = await readJSON(NOTIFS, () => ({}));
   const list = (data[me.id] || []).slice(0, 60);
   return json({ notifs: list, unread: list.filter((n) => !n.read).length });

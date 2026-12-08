@@ -218,6 +218,13 @@ table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:72
 .askafter{margin-top:10px;border:1px solid #f2d48a;background:#fff8e6;border-radius:10px;padding:10px 12px;font-size:13px}
 .ph.after img{border-color:#9fd5b5;border-width:2px}
 .pacts button[disabled]{opacity:.5;cursor:not-allowed}
+.shares{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:13px;background:var(--soft)}
+.shrow{display:grid;gap:6px}.shrow input{font:inherit;font-size:12.5px;width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;color:var(--ink)}
+.shbtn{display:flex;flex-wrap:wrap;gap:6px}.shbtn a,.shbtn button{font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--ink);text-decoration:none}
+.shbtn .wa{background:#25D366;border-color:#25D366;color:#fff}
+.sched{font-size:13px}.sched.late{color:var(--st-open);font-weight:600}.sched.soon{color:#C9811A;font-weight:600}
+.rb-sp{flex:1}
+.lateb{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--st-open);color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:700}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:100;max-width:92vw}
 footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 </style>
@@ -301,7 +308,7 @@ if (EMBED) {
 const D = window.LRT_DATA;
 // Замечания с сайта: новые (items) и статус/фото/история к замечаниям из отчётов (ext) — из /api/problems
 const BASE = Object.fromEntries(D.stations.map(s => [s.id, (s.problems || []).map(p => ({ ...p }))]));
-let ME = null, PX = { items: [], ext: {}, rounds: [] }, VER;
+let ME = null, PX = { items: [], ext: {}, rounds: [], shares: [], sched: {} }, VER;
 const isBoss = () => ME && (ME.role === "admin" || ME.role === "manager");
 async function api(url, o = {}) {
   let r; try { r = await fetch(url, { credentials: "same-origin", cache: "no-store", ...o }); } catch { throw new Error("net"); }
@@ -436,8 +443,9 @@ function renderLine(s) {
     const ps = problemsOf(x).filter(p => catOk(p) && active(p));
     const open = ps.filter(p => p.status === "open").length;
     const cnt = ps.length ? `<span class="${open ? "" : "w"}" title="Открыто: ${open}, в работе: ${ps.length - open}">${ps.length}</span>` : "";
-    return `<button class="stn${x.id === s.id ? " on" : ""}" data-st="${x.id}" title="${esc(x.id + " «" + x.name + "»")}">
-      <span class="cnt">${cnt}</span><span class="dot"></span><span class="n">${x.id}</span><span class="nm">${esc(x.name)}</span></button>`;
+    const late = lateDays(x.id);
+    return `<button class="stn${x.id === s.id ? " on" : ""}" data-st="${x.id}" title="${esc(x.id + " «" + x.name + "»" + (late ? " · обход просрочен на " + late + " дн." : ""))}">
+      <span class="cnt">${cnt}</span><span class="dot" style="position:relative">${late ? '<i class="lateb">!</i>' : ""}</span><span class="n">${x.id}</span><span class="nm">${esc(x.name)}</span></button>`;
   }).join("");
   const a = $("line").querySelector(".on"), box = $("line").parentElement;
   if (a && (a.offsetLeft < box.scrollLeft || a.offsetLeft + a.offsetWidth > box.scrollLeft + box.clientWidth))
@@ -717,7 +725,9 @@ function detailExtra(s, p) {
   <div class="pact">${p.workId
       ? `<button data-openwork="${esc(p.workId)}">Открыть задание</button>`
       : isBoss() ? `<button class="pri" data-mktask>Поставить задание</button>` : ""}
+    ${isBoss() ? `<button data-share title="Подрядчик откроет без входа, приложит фото «после» и отметит «Устранено»">🔗 Ссылка подрядчику</button>` : ""}
     ${p.own && ME && (p.uid === ME.id || ME.role === "admin") ? `<button class="danger" data-pdel>Удалить замечание</button>` : ""}</div>
+  ${sharesHtml(p)}
   ${hist.length ? `<div class="phist">${hist.map(h => `<div><span class="muted">${dt(h.date)}</span> ${esc(h.by)}${h.status ? ` → <b>${esc(D.statuses[h.status]?.name || h.status)}</b>` : ""}${h.note ? ` · ${esc(h.note)}` : ""}</div>`).join("")}</div>` : ""}`;
 }
 
@@ -771,7 +781,7 @@ function renderMatrix() {
 
 // ---------- события ----------
 document.addEventListener("click", e => {
-  const a = e.target.closest("[data-addp],[data-pst],[data-mktask],[data-openwork],[data-pdel],[data-phdel],[data-donenophoto],[data-cancelafter],[data-round],[data-rhist]");
+  const a = e.target.closest("[data-addp],[data-pst],[data-mktask],[data-openwork],[data-pdel],[data-phdel],[data-donenophoto],[data-cancelafter],[data-round],[data-rhist],[data-share],[data-unshare],[data-copy],[data-sched],[data-report]");
   if (a) { problemAction(a); return; }
   const z = e.target.closest("[data-zoom],[data-view],[data-room]");
   if (z) { const d = z.dataset;
@@ -810,6 +820,10 @@ async function problemAction(a) {
   try {
     if (a.hasAttribute("data-round")) { openRound(s); return; }
     if (a.hasAttribute("data-rhist")) { state.rhist = !state.rhist; renderRoundBar(s); return; }
+    if (a.hasAttribute("data-sched")) { openSched(s); return; }
+    if (a.hasAttribute("data-report")) { openReport(s); return; }
+    if (a.hasAttribute("data-copy")) { copyLink(a.dataset.copy); return; }
+    if (a.hasAttribute("data-unshare")) { if (!confirm("Отозвать ссылку? Подрядчик больше не сможет её открыть.")) return; saved(await postJ("/api/problems", { action: "unshare", t: a.dataset.unshare })); toast("Ссылка отозвана"); return; }
     if (a.hasAttribute("data-addp")) {
       if (state.pick) { state.pick = false; render(); return; }
       if (sheetOf(s, state.lvl)) { state.view = "plan"; state.pick = true; state.pid = null; render(); $("schema").scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -819,6 +833,11 @@ async function problemAction(a) {
     else if (a.hasAttribute("data-donenophoto")) { state.askAfter = null; saved(await postJ("/api/problems", { action: "status", id: p.id, status: "done" })); toast("Статус: Устранено"); }
     else if (a.hasAttribute("data-cancelafter")) { state.askAfter = null; render(); }
     else if (a.hasAttribute("data-round")) openRound(s);
+    else if (a.hasAttribute("data-share")) {
+      a.disabled = true;
+      const d = await postJ("/api/problems", { action: "share", id: p.id, days: 14 });
+      saved(d); copyLink(shareUrl(d.created), "Ссылка создана и скопирована — отправьте её подрядчику");
+    }
     else if (d.pst) { if (d.pst === p.status) return; a.disabled = true; saved(await postJ("/api/problems", { action: "status", id: p.id, status: d.pst })); toast("Статус: " + D.statuses[d.pst].name); }
     else if (a.hasAttribute("data-mktask")) {
       if (window.top === window) { toast("Откройте станции из реестра, чтобы поставить задание."); return; }
@@ -931,9 +950,128 @@ function renderRoundBar(s) {
   $("roundbar").innerHTML = `<button class="addp" data-round>✓ Обход станции</button>
     <span class="muted">${last ? `Последний обход: <b>${dtS(last.date)}</b>, ${esc(last.by)} · <span class="okc">✓ ${last.ok}</span> · <span class="badc">✗ ${last.bad}</span>` : "Обходов по чек-листу ещё не было"}</span>
     ${rs.length ? `<button class="linkb" data-rhist>${state.rhist ? "Скрыть историю" : `История обходов (${rs.length})`}</button>` : ""}
+    ${schedHtml(s)}
+    <span class="rb-sp"></span>
+    <button class="linkb" data-report title="Замечания с фото и последний обход — сохранить в PDF или распечатать">📄 Отчёт PDF</button>
     ${state.rhist ? `<div class="rhist">${rs.slice(0, 20).map(r => `<div class="rrow"><div><b>${dtS(r.date)}</b> · ${esc(r.by)} · <span class="okc">✓ ${r.ok}</span> <span class="badc">✗ ${r.bad}</span></div>
       ${r.items.filter(x => x.ok === false).map(x => { const p = x.pid && findP(x.pid); return `<div class="rbad">✗ ${esc(x.name)}${x.note ? " — " + esc(x.note) : ""}${p ? ` · <a href="#" data-pid="${p.id}">замечание №${pnum(s, p)}</a> <span class="muted">(${D.statuses[p.status].name.toLowerCase()})</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>` : ""}`;
 }
+// ---------- ссылка подрядчику ----------
+const shareUrl = t => location.origin + "/share.html#" + t;
+const liveShares = p => (PX.shares || []).filter(x => x.id === p.id && Date.parse(x.exp) > Date.now());
+function sharesHtml(p) {
+  const list = isBoss() ? liveShares(p) : [];
+  if (!list.length) return "";
+  const dd = d => new Date(d).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" });
+  return `<div class="shares"><b>Ссылки подрядчику</b>${list.map(x => { const u = shareUrl(x.t);
+    return `<div class="shrow"><input readonly value="${esc(u)}" aria-label="Ссылка" onfocus="this.select()">
+      <div class="shbtn"><button data-copy="${esc(u)}">Копировать</button>
+      <a class="wa" href="https://wa.me/?text=${encodeURIComponent("Замечание на станции: " + p.title + "\nПосле устранения приложите фото и нажмите «Устранено»: " + u)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button data-unshare="${esc(x.t)}">Отозвать</button><span class="muted small">до ${dd(x.exp)} · ${esc(x.by)}</span></div></div>`; }).join("")}</div>`;
+}
+async function copyLink(u, msg = "Ссылка скопирована") {
+  try { await navigator.clipboard.writeText(u); toast(msg); } catch { prompt("Скопируйте ссылку:", u); }
+}
+
+// ---------- график обходов ----------
+const DAY = 864e5;
+function dueOf(st) {
+  const sc = (PX.sched || {})[st]; if (!sc || !sc.days) return null;
+  const last = (PX.rounds || []).find(r => r.st === st);
+  return new Date(Date.parse(last ? last.date : sc.date) + sc.days * DAY);
+}
+const lateDays = st => { const d = dueOf(st); return d && d < Date.now() ? Math.max(1, Math.floor((Date.now() - d) / DAY)) : 0; };
+function schedHtml(s) {
+  const sc = (PX.sched || {})[s.id], due = dueOf(s.id);
+  const edit = isBoss() ? `<button class="linkb" data-sched>${sc ? "Изменить график" : "Задать график обходов"}</button>` : "";
+  if (!sc) return edit;
+  const late = lateDays(s.id), left = Math.ceil((due - Date.now()) / DAY);
+  const dd = due.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+  const resp = sc.resp ? (USERS.find(u => u.id === sc.resp)?.name || "") : "";
+  return `<span class="sched ${late ? "late" : left <= 1 ? "soon" : ""}">${late ? `⚠ Обход просрочен на ${late} дн.` : `Следующий обход до ${dd}`}</span>
+    <span class="muted">· раз в ${sc.days} дн.${resp ? " · отв.: " + esc(resp) : ""}</span> ${edit}`;
+}
+let USERS = [];
+async function loadUsers() { if (!USERS.length) try { USERS = (await api("/api/users")).users || []; } catch {} return USERS; }
+async function openSched(s) {
+  const sc = (PX.sched || {})[s.id] || {}, us = (await loadUsers()).filter(u => !u.status || u.status === "active");
+  const dlg = $("pdlg"), f = $("pfrm");
+  f.innerHTML = `<h3>График обходов · ${s.id} «${esc(s.name)}»</h3>
+    <div class="muted small">В день, когда пора делать обход, ответственный получит уведомление. На станции будет видно, если обход просрочен.</div>
+    <label>Как часто<select name="days">${[[0, "Без графика"], [1, "Каждый день"], [3, "Раз в 3 дня"], [7, "Раз в неделю"], [14, "Раз в 2 недели"], [30, "Раз в месяц"]]
+      .map(([v, n]) => `<option value="${v}"${(sc.days || 0) === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label>Ответственный<select name="resp"><option value="">— не назначен —</option>${us.map(u => `<option value="${esc(u.id)}"${u.id === sc.resp ? " selected" : ""}>${esc(u.name)}${u.pos ? " · " + esc(u.pos) : ""}</option>`).join("")}</select></label>
+    <div class="perr" id="perr"></div>
+    <div class="pacts"><button type="button" data-pcancel>Отмена</button><button class="pri" type="submit">Сохранить</button></div>`;
+  f.onclick = e => { if (e.target.closest("[data-pcancel]")) dlg.close(); };
+  f.oninput = f.onchange = null;
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+    try { const d = await postJ("/api/problems", { action: "sched", st: s.id, days: +f.days.value, resp: f.resp.value || null }); dlg.close(); saved(d); toast(+f.days.value ? "График сохранён" : "График снят"); }
+    catch (x) { $("perr").textContent = errMsg(x); btn.disabled = false; }
+  };
+  dlg.showModal();
+}
+
+// ---------- отчёт PDF: печатная страница в новом окне, «Сохранить как PDF» ----------
+function openReport(s) {
+  const all = problemsOf(s), act = all.filter(active), done = all.filter(p => p.status === "done");
+  const last = roundsOf(s)[0], sc = (PX.sched || {})[s.id], late = lateDays(s.id), due = dueOf(s.id);
+  const dd = d => d ? String(d).split("-").reverse().join(".") : "—";
+  const img = (p, f) => `<img src="${location.origin + phUrl(p, f)}" alt="">`;
+  const lvlName = p => levelOf(s, p.level)?.name || "";
+  const item = p => { const ph = p.photos || [], b = ph.filter(f => f.kind !== "after"), a = ph.filter(f => f.kind === "after"), h = (p.history || []).slice(-1)[0];
+    return `<div class="it"><div class="ih"><span class="n" style="background:${{ open: "#E5484D", work: "#F2A93B", done: "#9AA0A6" }[p.status]}">${pnum(s, p)}</span><b>${esc(p.title)}</b><span class="st">${esc(D.statuses[p.status].name)}</span></div>
+      <div class="meta">${esc(D.categories[p.category] || "")} · ${esc(lvlName(p))}${p.location ? " · " + esc(p.location) : ""} · выявлено ${dd(p.opened)}${p.responsible ? " · отв.: " + esc(p.responsible) : ""}${h ? ` · последнее: ${esc(h.by)}, ${new Date(h.date).toLocaleDateString("ru-RU")}` : ""}</div>
+      ${p.description && p.description !== p.title ? `<div class="ds">${esc(p.description)}</div>` : ""}
+      ${b.length || a.length ? `<div class="phs">${b.length ? `<div><i>до</i>${b.slice(0, 4).map(f => img(p, f)).join("")}</div>` : ""}${a.length ? `<div><i>после</i>${a.slice(0, 4).map(f => img(p, f)).join("")}</div>` : ""}</div>` : ""}</div>`; };
+  const now = new Date().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  let el = $("rep"); if (!el) { el = document.createElement("div"); el.id = "rep"; document.body.append(el); }
+  el.innerHTML = `<style>
+  ${`@page{size:A4;margin:14mm 12mm}
+  #rep{font:12px/1.45 Rubik,system-ui,"Segoe UI",Arial,sans-serif;color:#1C2A44;margin:0 auto;max-width:800px;padding:16px}
+  #rep h1{font-size:20px;margin:0}
+  #rep h2{font-size:14px;text-transform:uppercase;margin:18px 0 8px;border-bottom:2px solid #0757D5;padding-bottom:3px}
+  #rep .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #0757D5;padding-bottom:8px}
+  #rep .mut{color:#5F6B80}
+  #rep .k{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  #rep .k div{border:1px solid #DEE3E9;border-radius:8px;padding:6px 12px}
+  #rep .k b{display:block;font-size:18px}
+  #rep .it{border:1px solid #DEE3E9;border-radius:8px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+  #rep .ih{display:flex;gap:8px;align-items:center}
+  #rep .ih .st{margin-left:auto;font-size:11px;color:#5F6B80}
+  #rep .n{color:#fff;border-radius:50%;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:11px;font-weight:600}
+  #rep .meta{color:#5F6B80;font-size:11px;margin-top:3px}
+  #rep .ds{margin-top:4px;white-space:pre-wrap}
+  #rep .phs{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+  #rep .phs div{display:flex;gap:4px;align-items:flex-start}
+  #rep .phs i{font-size:10px;color:#5F6B80;writing-mode:vertical-rl;transform:rotate(180deg)}
+  #rep .phs img{width:110px;height:82px;object-fit:cover;border-radius:4px;border:1px solid #DEE3E9}
+  #rep table{border-collapse:collapse;width:100%}
+  #rep td{border-bottom:1px solid #DEE3E9;padding:4px 6px;vertical-align:top}
+  #rep .ok{color:#1F8A4C;font-weight:600}
+  #rep .bad{color:#E5484D;font-weight:600}
+  #rep .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+  #rep .bar button{font:inherit;font-size:14px;padding:9px 16px;border-radius:8px;border:0;background:#0757D5;color:#fff;cursor:pointer}
+  @media print{#rep .bar{display:none}}
+  @media print{#rep{padding:0}}`}
+  #rep{position:fixed;inset:0;z-index:90;overflow:auto;background:#fff;max-width:none;padding:0}#rep .pg{max-width:800px;margin:0 auto;padding:16px}
+  #rep .bar .sec{background:#fff;color:#1C2A44;border:1px solid #DEE3E9}
+  @media print{body.printing>*:not(#rep){display:none!important}#rep{position:static;overflow:visible}#rep .pg{padding:0}}
+  </style><div class="pg">
+  <div class="bar"><button type="button" data-rprint>Сохранить в PDF / печать</button><button type="button" data-rclose class="sec">Закрыть</button><span class="mut">В окне печати выберите «Сохранить как PDF».</span></div>
+  <div class="hd"><div><div class="mut">Реестр работ департамента · Tarlan Astana</div><h1>Станция ${s.id} «${esc(s.name)}»</h1></div><div class="mut">Сформировано ${now}${ME ? "<br>" + esc(ME.name) : ""}</div></div>
+  <div class="k"><div><b>${act.filter(p => p.status === "open").length}</b>открыто</div><div><b>${act.filter(p => p.status === "work").length}</b>в работе</div><div><b>${done.length}</b>устранено</div>
+    <div><b>${last ? new Date(last.date).toLocaleDateString("ru-RU") : "—"}</b>последний обход</div>${sc ? `<div><b style="${late ? "color:#E5484D" : ""}">${late ? "просрочен " + late + " дн." : "до " + due.toLocaleDateString("ru-RU")}</b>обход по графику (раз в ${sc.days} дн.)</div>` : ""}</div>
+  ${last ? `<h2>Последний обход · ${dtS(last.date)} · ${esc(last.by)}</h2><table>${last.items.map(x => `<tr><td class="${x.ok ? "ok" : x.ok === false ? "bad" : ""}">${x.ok ? "✓" : x.ok === false ? "✗" : "—"}</td><td>${esc(x.name)}</td><td class="mut">${esc(x.note || "")}</td></tr>`).join("")}</table>` : ""}
+  <h2>Активные замечания (${act.length})</h2>${act.length ? act.map(item).join("") : `<p class="mut">Нет.</p>`}
+  ${done.length ? `<h2>Устранённые (${done.length})</h2>${done.map(item).join("")}` : ""}
+  </div>`;
+  const was = document.title; document.title = `Отчёт · станция ${s.id} «${s.name}» · ${now.slice(0, 10)}`;
+  el.onclick = e => { if (e.target.closest("[data-rprint]")) print(); else if (e.target.closest("[data-rclose]")) { el.remove(); document.title = was; document.body.classList.remove("printing"); } };
+  document.body.classList.add("printing"); el.scrollTop = 0;
+}
+
 function openRound(s) {
   const key = "round-" + s.id, levels = levelsOf(s).filter(l => l.id !== "site");
   let st0 = {}; try { st0 = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
