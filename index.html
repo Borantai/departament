@@ -315,6 +315,26 @@ details.hx summary{cursor:pointer;font-family:var(--hf);font-size:18px;color:var
 .adot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}.abody{min-width:0;flex:1}
 .achips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.achips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .achips button.on{background:var(--ink,#1f4e79);color:#fff;border-color:transparent}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.dcard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.dprev{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#f3f5f8;border-bottom:1px solid var(--line);overflow:hidden;color:var(--mut,#6b7785)}
+.dprev img{width:100%;height:100%;object-fit:cover;display:block}
+.dprev.pdf img{object-fit:cover;object-position:top}
+.dprev .pdfp,.dprev .ext{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;height:100%;justify-content:center}
+.dprev .pdfp .i,.dprev .ext .i{width:42px;height:42px;opacity:.5}
+.dprev .ext b{font-size:12px;letter-spacing:.06em}
+.dprev .badge{position:absolute;top:8px;left:8px;background:#c0392b;color:#fff;font-style:normal;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
+.dbody{padding:10px 12px;display:grid;gap:4px;flex:1;min-width:0}
+.dcard .dname{font-weight:600;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.dcard .dl{margin:0 12px 12px;justify-content:center}
+#dk{margin:0}
+.cbtns{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle;flex-wrap:wrap}
+.cb{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;text-decoration:none;color:var(--blue-d);font-size:13px;font-weight:500;background:#fff}
+.cb .i{width:16px;height:16px}
+.cb.wa{color:#128c4a;border-color:#bfe5cf}
+.cb:hover{border-color:currentColor}
+.uacts .cbtns{margin-left:0}
+@media (max-width:640px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dcard .dl{margin:0 8px 8px;padding:0 8px}.dbody{padding:8px}}
 </style>
 </head>
 <body>
@@ -386,6 +406,8 @@ const P={
  vnd:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10.5h6"/>',
  remarks:'<path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
  di:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ wa:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  tasks:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  notifs:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -420,7 +442,7 @@ const daysLeft=due=>Math.round((new Date(due)-new Date(today()))/864e5);
 const initials=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 
-const S={stations:null,st:null,stSel:null,depot:null,bld:null,fl:0,me:null,users:[],works:[],notifs:[],unread:0,route:'home',dir:'all',filter:'all',q:'',docQ:''};
+const S={stations:null,st:null,stSel:null,depot:null,bld:null,fl:0,me:null,users:[],works:[],notifs:[],unread:0,route:'home',dir:'all',filter:'all',q:'',docQ:'',docK:'all'};
 const dirOf=id=>DIRS.find(d=>d.id===id);
 const last=w=>{const d=dirOf(w.dir);return d?d.st.length-1:0};
 const isDone=w=>Number(w.stage)>=last(w);
@@ -511,7 +533,7 @@ function navCounts(){
 }
 function renderChrome(){
   const c=navCounts();
-  const items=['home','stations','depot','tasks','notifs','docs',...(S.me.role==='admin'?['team']:[]),'profile'];
+  const items=['home','stations','depot','tasks','notifs','docs','team','profile'];
   $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${S.route===k?'on':''}"${S.route===k?' aria-current="page"':''}>${I(k)}<span class="lf">${ROUTES[k]}</span><span class="ls">${SHORT[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
   $('#meBtn').innerHTML=`<span class="av">${esc(initials(S.me.name))}</span><span class="nm">${esc(S.me.name.split(/\s+/).slice(0,2).join(' '))}</span>`;
   $('#addBtn').hidden=!isBoss(S.me);
@@ -521,7 +543,7 @@ function route(){
   const h=location.hash.replace(/^#\/?/,'').split('/');
   let r=h[0]||'home';
   if(dirOf(r)){S.dir=r;r='home'}                 // старые ссылки вида #ts
-  if(!ROUTES[r]||(r==='team'&&S.me.role!=='admin'))r='home';
+  if(!ROUTES[r])r='home';
   if(r==='home'&&h[1])S.dir=dirOf(h[1])?h[1]:'all';
   S.st=r==='stations'&&/^d{3}$/.test(h[1]||'')?h[1]:null;
   S.route=r;renderChrome();renderView();window.scrollTo(0,0);
@@ -771,19 +793,52 @@ const fileUrl=(w,f)=>`/api/files?work=${enc(w.id)}&file=${enc(f.id)}`;
 const isImg=f=>/^image\/(jpeg|png|webp|gif)$/.test(f.type);
 function vDocs(){
   $('#view').innerHTML=intro('Документы','Все файлы и фото, прикреплённые к заданиям')+
-  `<section class="wrap"><div class="listhead" style="margin-top:0"><h2>Файлы</h2><div class="filters"><input id="dq" type="search" placeholder="Поиск: файл, задание, кто загрузил" aria-label="Поиск по документам"></div></div><div id="dwrap"></div></section>`;
+  `<section class="wrap"><div class="listhead" style="margin-top:0"><h2>Файлы</h2><div class="filters"><div class="achips" id="dk">${Object.entries(DKIND).map(([k,v])=>`<button data-dk="${k}" class="${S.docK===k?'on':''}">${v}</button>`).join('')}</div><input id="dq" type="search" placeholder="Поиск: файл, задание, кто загрузил" aria-label="Поиск по документам"></div></div><div id="dwrap"></div></section>`;
   $('#dq').value=S.docQ;$('#dq').oninput=e=>{S.docQ=e.target.value;renderDocList()};
+  $('#dk').onclick=e=>{const b=e.target.closest('[data-dk]');if(!b)return;S.docK=b.dataset.dk;$('#dk').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderDocList()};
   renderDocList();
 }
+const DKIND={all:'Все',img:'Фото',pdf:'PDF',other:'Другие'};
+const kindOf=f=>isImg(f)?'img':f.type==='application/pdf'||/\.pdf$/i.test(f.name)?'pdf':'other';
+// Превью первой страницы PDF рисует pdf.js (лежит на нашем сайте, /vendor/pdfjs), только для видимых карточек.
+let PDFJS=null;const THUMBS=new Map();
+async function pdfLib(){if(!PDFJS){PDFJS=await import('/vendor/pdfjs/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs'}return PDFJS}
+async function pdfThumb(el){
+  const id=el.dataset.pdf;if(el.dataset.done)return;el.dataset.done=1;
+  const put=u=>{el.innerHTML=`<img src="${u}" alt="">`};
+  if(THUMBS.has(id))return put(THUMBS.get(id));
+  try{const lib=await pdfLib();const doc=await lib.getDocument({url:el.dataset.src,isEvalSupported:false}).promise;
+    const pg=await doc.getPage(1),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:420/v.width});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    const u=c.toDataURL('image/jpeg',.82);THUMBS.set(id,u);put(u);doc.destroy()}catch{el.classList.add('fail')}
+}
+let docIO=null;
 function renderDocList(){
-  const q=S.docQ.trim().toLowerCase();
+  const q=S.docQ.trim().toLowerCase(),k=S.docK||'all';
   let rows=[];S.works.forEach(w=>(w.files||[]).forEach(f=>rows.push({w,f})));
+  if(k!=='all')rows=rows.filter(({f})=>kindOf(f)===k);
   if(q)rows=rows.filter(({w,f})=>[f.name,w.title,f.by].join(' ').toLowerCase().includes(q));
   rows.sort((a,b)=>String(b.f.date).localeCompare(String(a.f.date)));
-  $('#dwrap').innerHTML=rows.length?`<div class="nlist">${rows.map(({w,f})=>`<div class="drow"><div class="thumb">${isImg(f)?`<img loading="lazy" src="${fileUrl(w,f)}" alt="">`:I('file')}</div>
-   <div><div class="dname">${esc(f.name)}</div><div class="meta"><span><a href="#" data-open="${esc(w.id)}">${esc(w.title)}</a></span><span>${esc(f.by)}</span><span>${fmtDT(f.date)}</span><span>${fmtSize(f.size)}</span></div></div>
-   <a class="dl" href="${fileUrl(w,f)}&dl=1" download="${esc(f.name)}">${I('down')}Скачать</a></div>`).join('')}</div>`:`<div class="empty">${q?'Ничего не найдено.':'Файлов пока нет. Их прикрепляют исполнители в карточке задания.'}</div>`;
+  $('#dwrap').innerHTML=rows.length?`<div class="dgrid">${rows.map(({w,f})=>{const kd=kindOf(f),ext=(String(f.name).includes('.')?f.name.split('.').pop():'').slice(0,5).toUpperCase();
+   return `<div class="dcard"><a class="dprev ${kd}" href="${fileUrl(w,f)}" target="_blank" rel="noopener" title="Открыть «${esc(f.name)}»">${
+     kd==='img'?`<img loading="lazy" src="${fileUrl(w,f)}" alt="">`:kd==='pdf'?`<span class="pdfp" data-pdf="${esc(f.id)}" data-src="${fileUrl(w,f)}">${I('file')}</span>`:`<span class="ext">${I('file')}<b>${esc(ext||'ФАЙЛ')}</b></span>`}${kd==='pdf'?'<i class="badge">PDF</i>':''}</a>
+   <div class="dbody"><div class="dname" title="${esc(f.name)}">${esc(f.name)}</div>
+   <div class="meta"><span><a href="#" data-open="${esc(w.id)}">${esc(w.title)}</a></span></div>
+   <div class="meta"><span>${esc(f.by)}</span><span>${fmtDT(f.date)}</span><span>${fmtSize(f.size)}</span></div></div>
+   <a class="dl" href="${fileUrl(w,f)}&dl=1" download="${esc(f.name)}">${I('down')}Скачать</a></div>`}).join('')}</div>`
+   :`<div class="empty">${q||k!=='all'?'Ничего не найдено.':'Файлов пока нет. Их прикрепляют исполнители в карточке задания.'}</div>`;
   $('#dwrap').onclick=e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();openWork(a.dataset.open)}};
+  if(docIO)docIO.disconnect();
+  docIO=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){docIO.unobserve(x.target);pdfThumb(x.target)}}),{rootMargin:'200px'});
+  document.querySelectorAll('#dwrap .pdfp').forEach(el=>docIO.observe(el));
+}
+
+/* ---------- связь: позвонить / WhatsApp ---------- */
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d.length>=11&&d.length<=15?d:''};
+function contactBtns(u,small){
+  const d=waNum(u&&u.phone);if(!d)return'';
+  return `<span class="cbtns"><a class="cb" href="tel:+${d}" title="Позвонить: ${esc(u.phone)}" aria-label="Позвонить ${esc(u.name)}">${I('phone')}${small?'':'Позвонить'}</a><a class="cb wa" href="https://wa.me/${d}" target="_blank" rel="noopener" title="Написать в WhatsApp" aria-label="Написать ${esc(u.name)} в WhatsApp">${I('wa')}${small?'':'WhatsApp'}</a></span>`;
 }
 
 /* ---------- Сотрудники (админ) ---------- */
@@ -804,8 +859,13 @@ function auditHtml(){
   ${!S.amore&&all.length>40?'<button data-amore="1" style="margin-top:10px">Показать все</button>':''}</div>`;
 }
 function vTeam(){
+  if(S.me.role!=='admin'){  // для всех — справочник коллег с кнопками связи
+    const act=S.users.filter(u=>u.status!=='pending'&&u.status!=='blocked').sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+    $('#view').innerHTML=intro('Сотрудники','Коллеги департамента: позвонить или написать в WhatsApp')+`<section class="wrap"><div class="sec" style="margin-top:0"><h2>Все · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b> <span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span><div class="meta">${[u.pos,u.unit,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':contactBtns(u)}</div></div>`).join('')}</div></div></section>`;
+    return;
+  }
   const pend=S.users.filter(u=>u.status==='pending'),act=S.users.filter(u=>u.status==='active'),blk=S.users.filter(u=>u.status==='blocked');
-  const who=u=>`<div><b>${esc(u.name)}</b> ${u.status==='active'?`<span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span>`:''}<div class="meta">${[u.pos,u.unit,u.login&&'логин: '+u.login,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>`;
+  const who=u=>`<div><b>${esc(u.name)}</b> ${u.status==='active'?`<span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span>`:''}<div class="meta">${[u.pos,u.unit,u.login&&'логин: '+u.login,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${u.id!==S.me.id?contactBtns(u,true):''}</div>`;
   $('#view').innerHTML=intro('Сотрудники','Одобряйте заявки и назначайте роли: руководители могут ставить задания')+`<section class="wrap">
   <div class="sec"><h2>Заявки на регистрацию${pend.length?` · ${pend.length}`:''}</h2>${pend.length?`<div class="nlist">${pend.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
     <div class="uacts"><button class="pri" data-a="approve" data-r="employee" data-id="${u.id}">Одобрить</button><button data-a="approve" data-r="manager" data-id="${u.id}">Как руководителя</button><button class="danger" data-a="delete" data-id="${u.id}">Отклонить</button></div></div>`).join('')}</div>`:'<div class="empty">Новых заявок нет.</div>'}</div>
@@ -862,7 +922,7 @@ function openWork(id){
   const an=assigneeName(w),files=w.files||[],cmts=w.comments||[];
   const hist=(w.history||[]).slice().reverse().map(h=>`<li><b>${fmt(h.date)}</b> — ${esc(d.st[h.stage]??'')}${h.by?' · '+esc(h.by):''}${h.note?'<br>'+esc(h.note):''}</li>`).join('')||'<li class="mut">История пуста</li>';
   $('#frm').innerHTML=`<div><div class="wdir">${I(d.id)}${esc(d.name)}</div><h2>${esc(w.title)}</h2></div>
-  <div class="facts"><div><span>Исполнитель</span>${an?esc(an):'не назначен'}</div><div><span>Поставил(а)</span>${esc(w.createdByName||'—')}</div><div><span>Объект</span>${esc(w.object||'—')}</div><div><span>Срок</span>${w.due?fmt(w.due):'—'} ${isLate(w)?'<b style="color:var(--red)">просрочено</b>':''}</div></div>
+  <div class="facts"><div><span>Исполнитель</span>${an?esc(an)+(w.assignee!==me.id?contactBtns(userById(w.assignee),true):''):'не назначен'}</div><div><span>Поставил(а)</span>${esc(w.createdByName||'—')}${w.createdBy&&w.createdBy!==me.id?contactBtns(userById(w.createdBy),true):''}</div><div><span>Объект</span>${esc(w.object||'—')}</div><div><span>Срок</span>${w.due?fmt(w.due):'—'} ${isLate(w)?'<b style="color:var(--red)">просрочено</b>':''}</div></div>
   ${line(w,d)}
   ${w.desc?`<div style="white-space:pre-wrap">${esc(w.desc)}</div>`:''}
 

@@ -12,7 +12,8 @@ const auditOf = async () => (await readJSON(AUDIT, () => [])).data;
 export const GET = handle(async (req) => {
   const { me, users } = await auth(req);
   if (me.role === 'admin') return json({ users: users.map(adminView), audit: await auditOf() });
-  return json({ users: users.filter((u) => u.status === 'active').map(pub) });
+  // телефон коллег виден всем вошедшим — для кнопок «Позвонить» и «WhatsApp»
+  return json({ users: users.filter((u) => u.status === 'active').map((u) => ({ ...pub(u), phone: u.phone || '' })) });
 });
 
 export const POST = handle(async (req) => {
