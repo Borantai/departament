@@ -8,7 +8,7 @@ import {
 import DATA from './_stations.js';
 
 const PROBLEMS = 'data/problems.json';
-const DEF = () => ({ items: [], ext: {} });
+const DEF = () => ({ items: [], ext: {}, rounds: [] });
 const STATUSES = ['open', 'work', 'done'];
 const CATS = Object.keys(DATA.categories);
 const STATIC = new Set(DATA.stations.flatMap((s) => (s.problems || []).map((p) => p.id)));
@@ -69,7 +69,8 @@ export const POST = handle(async (req) => {
     const pid = uid();
     const path = `problems/${id}/${pid}`;
     await putFile(path, buf, type);
-    const meta = { id: pid, type, size: buf.length, uid: me.id, by: me.name, date: nowIso(), path };
+    const kind = url.searchParams.get('kind') === 'after' ? 'after' : 'before'; // фото «до» или «после» устранения
+    const meta = { id: pid, kind, type, size: buf.length, uid: me.id, by: me.name, date: nowIso(), path };
     try {
       const data = await mutate(PROBLEMS, DEF, (d) => {
         const rec = recOf(d, id, true);
@@ -111,6 +112,22 @@ export const POST = handle(async (req) => {
           notes.push({ to: u.id, text: `${me.name}: новое замечание на станции ${st} «${st0.name}» — ${title}` });
         }
       }
+      return;
+    }
+
+    // Обход станции по чек-листу: пункты ✓/✗, у ✗ — ссылка на созданное замечание
+    if (b.action === 'round') {
+      const st = Number(b.st);
+      if (!STATION_IDS.has(st) || !Array.isArray(b.items) || !b.items.length || b.items.length > 60) throw new HttpError(400, 'bad');
+      const items = b.items.map((x) => ({
+        k: str(x.k, 30), name: str(x.name, 200), ok: x.ok === true ? true : x.ok === false ? false : null,
+        note: str(x.note, 1000), pid: str(x.pid, 80) || null,
+      }));
+      (d.rounds ||= []).unshift({
+        id: uid(), st, date: nowIso(), uid: me.id, by: me.name, items,
+        ok: items.filter((x) => x.ok === true).length, bad: items.filter((x) => x.ok === false).length,
+      });
+      d.rounds.splice(2000);
       return;
     }
 

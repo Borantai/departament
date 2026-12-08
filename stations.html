@@ -202,6 +202,22 @@ table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:72
 .pacts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .perr{color:var(--st-open);font-size:13px;min-height:1em}
 .small{font-size:12px}
+.roundbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-4px 0 12px;font-size:13px}
+.okc{color:#2e8b57;font-weight:600}.badc{color:var(--st-open);font-weight:600}
+.linkb{border:0;background:none;color:var(--blue);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
+.rhist{flex-basis:100%;display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.rrow{display:grid;gap:2px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.rrow:last-child{border-bottom:0;padding-bottom:0}
+.rbad{font-size:12.5px;color:var(--ink)}
+.chk{display:grid;gap:8px;max-height:60vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.ci{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ci.ok{border-color:#9fd5b5;background:#f1faf4}.ci.bad{border-color:#f0b3b5;background:#fdf3f3}
+.cn{font-size:14px;color:var(--ink)}
+.cb2{display:flex;gap:6px}.cb2 button{width:44px;height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+.cb2 button[data-ok].on{background:#2e8b57;border-color:#2e8b57;color:#fff}.cb2 button[data-bad].on{background:var(--st-open);border-color:var(--st-open);color:#fff}
+.cx{grid-column:1/-1;display:grid;gap:6px}.cxr{display:flex;gap:8px;align-items:center}.cxr select{flex:1}.cxr .phadd{margin:0;white-space:nowrap}
+.askafter{margin-top:10px;border:1px solid #f2d48a;background:#fff8e6;border-radius:10px;padding:10px 12px;font-size:13px}
+.ph.after img{border-color:#9fd5b5;border-width:2px}
+.pacts button[disabled]{opacity:.5;cursor:not-allowed}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:100;max-width:92vw}
 footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 </style>
@@ -236,6 +252,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
       <div class="st-title"><span class="tag" id="st-tag"></span><h2 id="st-name"></h2><span class="muted" id="st-sub"></span></div>
       <div class="nav-btns"><button data-step="-1" title="Предыдущая станция (←)">◂ пред.</button><button data-step="1" title="Следующая станция (→)">след. ▸</button></div>
     </div>
+    <div class="roundbar" id="roundbar"></div>
     <div class="station">
       <div class="levels" id="levels"></div>
       <div>
@@ -284,7 +301,7 @@ if (EMBED) {
 const D = window.LRT_DATA;
 // Замечания с сайта: новые (items) и статус/фото/история к замечаниям из отчётов (ext) — из /api/problems
 const BASE = Object.fromEntries(D.stations.map(s => [s.id, (s.problems || []).map(p => ({ ...p }))]));
-let ME = null, PX = { items: [], ext: {} }, VER;
+let ME = null, PX = { items: [], ext: {}, rounds: [] }, VER;
 const isBoss = () => ME && (ME.role === "admin" || ME.role === "manager");
 async function api(url, o = {}) {
   let r; try { r = await fetch(url, { credentials: "same-origin", cache: "no-store", ...o }); } catch { throw new Error("net"); }
@@ -379,7 +396,7 @@ function selectProblem(id) {
   const p = problemsOf(station()).find(p => p.id === id);
   if (!p) return;
   state.pid = state.pid === id ? null : id;
-  if (state.pid) state.lvl = p.level;
+  if (state.pid) { state.lvl = p.level; if (!stOk(p)) state.sf = "all"; if (!catOk(p)) state.cat = "all"; }
   render();
 }
 
@@ -388,10 +405,11 @@ function render() {
   const s = station();
   if (!levelsOf(s).some(l => l.id === state.lvl)) state.lvl = levelsOf(s)[0].id;
   const sel = problemsOf(s).find(p => p.id === state.pid);
-  if (sel && !(catOk(sel) && stOk(sel))) state.pid = null;
+  if (sel && !(catOk(sel) && stOk(sel)) && !state.keep) state.pid = null;
+  state.keep = false;
   writeHash();
   renderTop(); renderCats(); renderLine(s); renderHead(s); renderLevels(s); renderTools(s); (usePlan(s) ? renderPlan(s) : renderSchema(s));
-  renderDetail(s); renderList(s); renderInfo(s); renderMatrix();
+  renderRoundBar(s); renderDetail(s); renderList(s); renderInfo(s); renderMatrix();
 }
 
 function renderTop() {
@@ -678,6 +696,13 @@ function renderDetail(s) {
     </dl>` + detailExtra(s, p);
 }
 const phUrl = (p, f) => `/api/problems?id=${encodeURIComponent(p.id)}&photo=${encodeURIComponent(f.id)}`;
+function photoBlock(p, kind, title, list) {
+  const canDel = f => ME && (f.uid === ME.id || ME.role === "admin");
+  const dt = d => new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<div class="phead"><b>${title}</b> <span class="muted">${list.length || "нет"}</span>
+    <label class="phadd">+ Фото<input type="file" accept="image/*" multiple data-addph data-kind="${kind}" hidden></label></div>
+  ${list.length ? `<div class="pphotos">${list.map(f => `<span class="ph ${kind}"><a href="${phUrl(p, f)}" target="_blank" rel="noopener" title="${esc(f.by + ", " + dt(f.date))}"><img src="${phUrl(p, f)}" loading="lazy" alt="${title}"></a>${canDel(f) ? `<button class="phdel" data-phdel="${f.id}" title="Удалить фото" aria-label="Удалить фото">✕</button>` : ""}</span>`).join("")}</div>` : ""}`;
+}
 function detailExtra(s, p) {
   const ph = p.photos || [], hist = (p.history || []).slice(-6).reverse();
   const canDelPh = f => ME && (f.uid === ME.id || ME.role === "admin");
@@ -685,9 +710,10 @@ function detailExtra(s, p) {
   return `<div class="pact">
     <div class="seg" role="group" aria-label="Статус">${Object.entries(D.statuses).map(([k, v]) => `<button data-pst="${k}" class="${p.status === k ? "on" : ""}">${v.name}</button>`).join("")}</div>
   </div>
-  <div class="phead"><b>Фото</b> <span class="muted">${ph.length || "нет"}</span>
-    <label class="phadd">+ Фото<input type="file" accept="image/*" multiple data-addph hidden></label></div>
-  ${ph.length ? `<div class="pphotos">${ph.map(f => `<span class="ph"><a href="${phUrl(p, f)}" target="_blank" rel="noopener" title="${esc(f.by + ", " + dt(f.date))}"><img src="${phUrl(p, f)}" loading="lazy" alt="Фото к замечанию"></a>${canDelPh(f) ? `<button class="phdel" data-phdel="${f.id}" title="Удалить фото" aria-label="Удалить фото">✕</button>` : ""}</span>`).join("")}</div>` : ""}
+  ${state.askAfter === p.id ? `<div class="askafter"><b>Приложите фото результата</b> — так руководитель увидит, что исправлено.
+    <div class="pact"><label class="phadd big">📷 Фото «после»<input type="file" accept="image/*" multiple data-addph data-kind="after" data-thendone hidden></label><button data-donenophoto>Устранено без фото</button><button data-cancelafter>Отмена</button></div></div>` : ""}
+  ${photoBlock(p, "before", "Фото «до»", ph.filter(f => f.kind !== "after"))}
+  ${(p.status !== "open" || ph.some(f => f.kind === "after")) ? photoBlock(p, "after", "Фото «после»", ph.filter(f => f.kind === "after")) : ""}
   <div class="pact">${p.workId
       ? `<button data-openwork="${esc(p.workId)}">Открыть задание</button>`
       : isBoss() ? `<button class="pri" data-mktask>Поставить задание</button>` : ""}
@@ -745,7 +771,7 @@ function renderMatrix() {
 
 // ---------- события ----------
 document.addEventListener("click", e => {
-  const a = e.target.closest("[data-addp],[data-pst],[data-mktask],[data-openwork],[data-pdel],[data-phdel]");
+  const a = e.target.closest("[data-addp],[data-pst],[data-mktask],[data-openwork],[data-pdel],[data-phdel],[data-donenophoto],[data-cancelafter],[data-round],[data-rhist]");
   if (a) { problemAction(a); return; }
   const z = e.target.closest("[data-zoom],[data-view],[data-room]");
   if (z) { const d = z.dataset;
@@ -753,7 +779,7 @@ document.addEventListener("click", e => {
     else if (d.view) { state.view = d.view; render(); }
     else if (d.room) { state.room = state.room === d.room ? null : d.room; render(); }
     return; }
-  if (e.target.closest("#roominfo a")) e.preventDefault();
+  if (e.target.closest('a[href="#"]')) e.preventDefault();
   const t = e.target.closest("[data-st],[data-lvl],[data-pid],[data-cat],[data-sf],[data-close],[data-step],[data-mx]");
   if (!t) return;
   const d = t.dataset;
@@ -778,15 +804,21 @@ window.addEventListener("hashchange", () => { readHash(); render(); });
 
 // ---------- замечания: добавление, статус, фото, задание ----------
 const curP = () => problemsOf(station()).find(p => p.id === state.pid);
-const saved = d => { PX = d; mergeProblems(); render(); if (window.top !== window) parent.postMessage({ changed: 1 }, location.origin); };
+const saved = d => { PX = d; mergeProblems(); state.keep = true; render(); if (window.top !== window) parent.postMessage({ changed: 1 }, location.origin); };
 async function problemAction(a) {
   const s = station(), p = curP(), d = a.dataset;
   try {
+    if (a.hasAttribute("data-round")) { openRound(s); return; }
+    if (a.hasAttribute("data-rhist")) { state.rhist = !state.rhist; renderRoundBar(s); return; }
     if (a.hasAttribute("data-addp")) {
       if (state.pick) { state.pick = false; render(); return; }
       if (sheetOf(s, state.lvl)) { state.view = "plan"; state.pick = true; state.pid = null; render(); $("schema").scrollIntoView({ behavior: "smooth", block: "center" }); }
       else openForm(null);   // у уровня нет чертежа — без точки
     } else if (!p) return;
+    else if (d.pst === "done" && p.status !== "done" && !(p.photos || []).some(f => f.kind === "after")) { state.askAfter = p.id; render(); }
+    else if (a.hasAttribute("data-donenophoto")) { state.askAfter = null; saved(await postJ("/api/problems", { action: "status", id: p.id, status: "done" })); toast("Статус: Устранено"); }
+    else if (a.hasAttribute("data-cancelafter")) { state.askAfter = null; render(); }
+    else if (a.hasAttribute("data-round")) openRound(s);
     else if (d.pst) { if (d.pst === p.status) return; a.disabled = true; saved(await postJ("/api/problems", { action: "status", id: p.id, status: d.pst })); toast("Статус: " + D.statuses[d.pst].name); }
     else if (a.hasAttribute("data-mktask")) {
       if (window.top === window) { toast("Откройте станции из реестра, чтобы поставить задание."); return; }
@@ -809,8 +841,13 @@ async function problemAction(a) {
 document.addEventListener("change", async e => {
   const inp = e.target.closest("input[data-addph]"); if (!inp || !inp.files.length) return;
   const p = curP(); if (!p) return;
-  const files = [...inp.files]; inp.value = "";
-  try { saved(await uploadPhotos(p.id, files, t => toast(t))); toast("Фото добавлено"); } catch (x) { toast(errMsg(x)); }
+  const files = [...inp.files], kind = inp.dataset.kind || "before", thenDone = inp.hasAttribute("data-thendone"); inp.value = "";
+  try {
+    let d = await uploadPhotos(p.id, files, t => toast(t), kind);
+    if (thenDone) { state.askAfter = null; d = await postJ("/api/problems", { action: "status", id: p.id, status: "done" }); toast("Фото добавлено · статус: Устранено"); }
+    else toast("Фото добавлено");
+    saved(d);
+  } catch (x) { toast(errMsg(x)); }
 });
 // Сжатие на телефоне: длинная сторона до 1600 px, JPEG — обычно в 5–10 раз меньше исходника
 async function shrink(file) {
@@ -826,12 +863,12 @@ async function shrink(file) {
   if (ok) return file;
   throw new Error("format");
 }
-async function uploadPhotos(id, files, say) {
+async function uploadPhotos(id, files, say, kind = "before") {
   let d = null;
   for (let i = 0; i < files.length; i++) {
     say && say(`Загружаю фото ${i + 1} из ${files.length}…`);
     const b = await shrink(files[i]);
-    d = await api(`/api/problems?action=photo&id=${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": b.type }, body: b });
+    d = await api(`/api/problems?action=photo&kind=${kind}&id=${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": b.type }, body: b });
   }
   return d;
 }
@@ -873,6 +910,79 @@ function openForm(pt) {
   };
   dlg.showModal(); setTimeout(() => f.title.focus(), 50);
 }
+// ---------- обход станции по чек-листу ----------
+const CHECK = [
+  { k: "glass", name: "Стёкла и стеклопакеты целы", cat: "glass" },
+  { k: "wc", name: "Санузлы чистые и исправны", cat: "wc" },
+  { k: "lift", name: "Лифты работают", cat: "lift" },
+  { k: "esc", name: "Эскалаторы работают", cat: "escalator" },
+  { k: "leak", name: "Нет протечек (кровля, потолки, стены)", cat: "leak" },
+  { k: "hvac", name: "Вентиляция и кондиционеры работают", cat: "hvac" },
+  { k: "light", name: "Освещение исправно", cat: "other" },
+  { k: "doors", name: "Двери, турникеты, ограждения исправны", cat: "other" },
+  { k: "clean", name: "Чистота на платформах и в вестибюле", cat: "other" },
+  { k: "fire", name: "Пожарное оборудование на месте, проходы свободны", cat: "other" },
+];
+const roundsOf = s => (PX.rounds || []).filter(r => r.st === s.id);
+const dtS = d => new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+function renderRoundBar(s) {
+  const rs = roundsOf(s), last = rs[0];
+  const findP = id => problemsOf(s).find(p => p.id === id);
+  $("roundbar").innerHTML = `<button class="addp" data-round>✓ Обход станции</button>
+    <span class="muted">${last ? `Последний обход: <b>${dtS(last.date)}</b>, ${esc(last.by)} · <span class="okc">✓ ${last.ok}</span> · <span class="badc">✗ ${last.bad}</span>` : "Обходов по чек-листу ещё не было"}</span>
+    ${rs.length ? `<button class="linkb" data-rhist>${state.rhist ? "Скрыть историю" : `История обходов (${rs.length})`}</button>` : ""}
+    ${state.rhist ? `<div class="rhist">${rs.slice(0, 20).map(r => `<div class="rrow"><div><b>${dtS(r.date)}</b> · ${esc(r.by)} · <span class="okc">✓ ${r.ok}</span> <span class="badc">✗ ${r.bad}</span></div>
+      ${r.items.filter(x => x.ok === false).map(x => { const p = x.pid && findP(x.pid); return `<div class="rbad">✗ ${esc(x.name)}${x.note ? " — " + esc(x.note) : ""}${p ? ` · <a href="#" data-pid="${p.id}">замечание №${pnum(s, p)}</a> <span class="muted">(${D.statuses[p.status].name.toLowerCase()})</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>` : ""}`;
+}
+function openRound(s) {
+  const key = "round-" + s.id, levels = levelsOf(s).filter(l => l.id !== "site");
+  let st0 = {}; try { st0 = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
+  const R = CHECK.map(c => ({ ...c, ok: st0[c.k]?.ok ?? null, note: st0[c.k]?.note || "", level: st0[c.k]?.level || state.lvl, files: [] }));
+  const dlg = $("pdlg"), f = $("pfrm");
+  const keep = () => localStorage.setItem(key, JSON.stringify(Object.fromEntries(R.map(x => [x.k, { ok: x.ok, note: x.note, level: x.level }]))));
+  const draw = () => {
+    const done = R.filter(x => x.ok !== null).length;
+    f.innerHTML = `<h3>Обход · ${s.id} «${esc(s.name)}»</h3><div class="muted small">Отметьте каждый пункт. По «✗» сразу создастся замечание (можно с фото). Отмечено ${done} из ${R.length}.</div>
+    <div class="chk">${R.map((x, i) => `<div class="ci ${x.ok === true ? "ok" : x.ok === false ? "bad" : ""}"><div class="cn">${i + 1}. ${esc(x.name)}</div>
+      <div class="cb2"><button type="button" data-ok="${i}" class="${x.ok === true ? "on" : ""}" aria-label="В порядке">✓</button><button type="button" data-bad="${i}" class="${x.ok === false ? "on" : ""}" aria-label="Есть нарушение">✗</button></div>
+      ${x.ok === false ? `<div class="cx"><textarea data-note="${i}" rows="2" maxlength="1000" placeholder="Что не так и где именно">${esc(x.note)}</textarea>
+        <div class="cxr"><select data-lv="${i}" aria-label="Уровень">${levels.map(l => `<option value="${l.id}"${l.id === x.level ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select>
+        <label class="phadd">📷 Фото${x.files.length ? " · " + x.files.length : ""}<input type="file" accept="image/*" multiple data-cf="${i}" hidden></label></div></div>` : ""}</div>`).join("")}</div>
+    <div class="perr" id="perr"></div>
+    <div class="pacts"><button type="button" data-pcancel>Закрыть</button><button class="pri" type="submit"${done < R.length ? " disabled" : ""}>Завершить обход</button></div>`;
+  };
+  draw();
+  f.onclick = e => { const t = e.target.closest("[data-ok],[data-bad],[data-pcancel]"); if (!t) return;
+    if (t.hasAttribute("data-pcancel")) { dlg.close(); return; }
+    const i = +(t.dataset.ok ?? t.dataset.bad); R[i].ok = t.dataset.ok != null ? (R[i].ok === true ? null : true) : (R[i].ok === false ? null : false); keep(); draw(); };
+  f.oninput = e => { const t = e.target; if (t.dataset.note != null) { R[+t.dataset.note].note = t.value; keep(); } };
+  f.onchange = e => { const t = e.target;
+    if (t.dataset.lv != null) { R[+t.dataset.lv].level = t.value; keep(); }
+    if (t.dataset.cf != null) { const x = R[+t.dataset.cf]; x.files = x.files.concat([...t.files]).slice(0, 10); draw(); } };
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector("[type=submit]");
+    const bad = R.filter(x => x.ok === false);
+    if (bad.some(x => !x.note.trim())) { $("perr").textContent = "Опишите каждое нарушение (пункты с ✗)."; return; }
+    btn.disabled = true; $("perr").textContent = "";
+    try {
+      for (const [n, x] of bad.entries()) {
+        if (x.pid) continue;   // уже создано при прошлой попытке
+        btn.textContent = `Замечание ${n + 1} из ${bad.length}…`;
+        const id = "u-" + crypto.randomUUID();
+        await postJ("/api/problems", { action: "add", id, st: s.id, level: x.level, title: x.note.trim().split("\n")[0].slice(0, 200),
+          category: x.cat, location: "Обход станции: " + x.name, description: x.note.trim() });
+        x.pid = id;
+        if (x.files.length) await uploadPhotos(id, x.files, t => { btn.textContent = t; });
+      }
+      btn.textContent = "Сохраняю обход…";
+      const d = await postJ("/api/problems", { action: "round", st: s.id, items: R.map(x => ({ k: x.k, name: x.name, ok: x.ok, note: x.note, pid: x.pid || null })) });
+      localStorage.removeItem(key); dlg.close(); saved(d);
+      toast(bad.length ? `Обход сохранён · замечаний: ${bad.length}` : "Обход сохранён · всё в порядке");
+    } catch (x) { $("perr").textContent = errMsg(x); btn.disabled = false; btn.textContent = "Завершить обход"; }
+  };
+  dlg.showModal();
+}
+
 // обновления от других: раз в 15 с маленькая проверка, данные — только если что-то изменилось
 async function tickP() {
   if (document.visibilityState !== "visible" || $("pdlg").open) return;
