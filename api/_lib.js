@@ -200,7 +200,7 @@ export async function auth(req) {
 export const ROLES = ['employee', 'manager', 'admin'];
 export const isBoss = (u) => u.role === 'admin' || u.role === 'manager';
 export const pub = (u) => ({ id: u.id, name: u.name, pos: u.pos || '', unit: u.unit || '', role: u.role });
-export const self = (u) => ({ ...pub(u), login: u.login, phone: u.phone || '' });
+export const self = (u) => ({ ...pub(u), login: u.login, phone: u.phone || '', about: u.about || '', av: u.av || 0 });
 
 // Уведомления: [{ to, text, workId }]. Сбой уведомления не ломает основное действие.
 export async function notify(list) {

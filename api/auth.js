@@ -96,6 +96,7 @@ export const POST = handle(async (req) => {
       const name = str(b.name, 120);
       if (name.length >= 3) u.name = name;
       u.pos = str(b.pos, 120); u.unit = str(b.unit, 120); u.phone = str(b.phone, 40);
+      if (b.about !== undefined) u.about = str(b.about, 1000); // «Обо мне» — видят только сам и администратор
       out = u;
     });
     return json({ me: self(out) });

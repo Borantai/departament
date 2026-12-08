@@ -4,7 +4,7 @@ import {
 } from './_lib.js';
 
 const adminView = (u) => ({
-  ...pub(u), login: u.login, phone: u.phone || '', status: u.status, created: u.created || '',
+  ...pub(u), login: u.login, phone: u.phone || '', status: u.status, created: u.created || '', about: u.about || '', av: u.av || 0,
 });
 
 const auditOf = async () => (await readJSON(AUDIT, () => [])).data;

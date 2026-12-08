@@ -334,6 +334,33 @@ details.hx summary{cursor:pointer;font-family:var(--hf);font-size:18px;color:var
 .cb.wa{color:#128c4a;border-color:#bfe5cf}
 .cb:hover{border-color:currentColor}
 .uacts .cbtns{margin-left:0}
+/* профиль */
+.pgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start;padding-top:28px}
+.pside{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:12px;position:sticky;top:12px}
+.pside .back{font-size:14px;color:var(--blue-d);text-decoration:none}
+.pphoto{position:relative;width:160px;height:160px;margin:0 auto}
+.avimg{display:inline-block;width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:#eef1f5}
+.avimg.big,.av.big{width:64px;height:64px}
+.av.huge,.avimg.huge{width:160px;height:160px;border-radius:18px;font-size:52px;box-shadow:0 2px 10px rgba(20,40,70,.12)}
+.phchg{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid var(--line2);display:grid;place-items:center;cursor:pointer;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pname{text-align:center;font-size:22px;color:var(--ink);margin:4px 0 0}
+.plog{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;font-size:14px;color:var(--mut)}.plog .i{width:15px;height:15px;vertical-align:-2px;margin-right:3px}
+.pmeta{text-align:center;font-size:14px;color:var(--mut)}
+.pside .cbtns{justify-content:center;margin:0}
+.pside button.wide{width:100%;min-height:44px}
+.pabout{border-top:1px solid var(--line);padding-top:12px;font-size:14px}.pabout b{display:flex;gap:6px;align-items:center}.pabout .i{width:16px;height:16px}.pabout p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pmenu{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:12px}
+.pmt{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;margin-bottom:4px}.pmt .i{width:16px;height:16px}
+.pmenu button{display:flex;justify-content:space-between;align-items:center;border:0;background:none;border-radius:8px;padding:9px 10px 9px 28px;font:inherit;font-size:14px;cursor:pointer;text-align:left;color:var(--ink)}
+.pmenu button:hover{background:#f3f6fa}.pmenu button.on{background:#e6effd;color:var(--blue-d);font-weight:600}
+.pmenu button b{min-width:24px;height:22px;padding:0 6px;border-radius:99px;background:var(--blue);color:#fff;font-size:12px;display:grid;place-items:center}
+.pfacts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:12px;text-align:center;font-size:12px;color:var(--mut)}.pfacts b{display:block;font-size:20px;color:var(--ink)}.pfacts b.lt{color:#c0392b}
+.pmain{min-width:0}
+.pmh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}.pmh h2{font-size:28px;color:var(--blue)}
+.pedph{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.btnl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;cursor:pointer;font-size:14px;background:#fff}
+.pwbox{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.pwbox summary{cursor:pointer;font-weight:600;color:var(--blue-d)}
+@media (max-width:860px){.pgrid{grid-template-columns:1fr}.pside{position:static}}
 /* личное пространство */
 .spbar{display:grid;gap:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .spbar .track{height:8px;border-radius:99px;background:#eef1f5;overflow:hidden}.spbar .track i{display:block;height:100%;background:var(--blue);border-radius:99px}
@@ -551,8 +578,9 @@ function navCounts(){
 function renderChrome(){
   const c=navCounts();
   const items=['home','stations','depot','tasks','notifs','docs','team','profile'];
-  $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${S.route===k?'on':''}"${S.route===k?' aria-current="page"':''}>${I(k)}<span class="lf">${ROUTES[k]}</span><span class="ls">${SHORT[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
-  $('#meBtn').innerHTML=`<span class="av">${esc(initials(S.me.name))}</span><span class="nm">${esc(S.me.name.split(/\s+/).slice(0,2).join(' '))}</span>`;
+  const cur=S.route==='space'?(location.hash.split('/')[2]&&location.hash.split('/')[2]!==S.me.id?'team':'profile'):S.route;
+  $('#nav').innerHTML=items.map(k=>`<a href="#/${k}" class="${cur===k?'on':''}"${cur===k?' aria-current="page"':''}>${I(k)}<span class="lf">${ROUTES[k]}</span><span class="ls">${SHORT[k]}</span>${c[k]?`<b class="badge" aria-label="${c[k]} новых">${c[k]>99?'99+':c[k]}</b>`:''}</a>`).join('');
+  $('#meBtn').innerHTML=`${avHtml(S.me)}<span class="nm">${esc(S.me.name.split(/\s+/).slice(0,2).join(' '))}</span>`;
   $('#addBtn').hidden=!isBoss(S.me);
   document.title=(S.unread?`(${S.unread}) `:'')+'Реестр работ департамента';
 }
@@ -878,7 +906,7 @@ function auditHtml(){
 function vTeam(){
   if(S.me.role!=='admin'){  // для всех — справочник коллег с кнопками связи
     const act=S.users.filter(u=>u.status!=='pending'&&u.status!=='blocked').sort((a,b)=>a.name.localeCompare(b.name,'ru'));
-    $('#view').innerHTML=intro('Сотрудники','Коллеги департамента: позвонить или написать в WhatsApp')+`<section class="wrap"><div class="sec" style="margin-top:0"><h2>Все · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b> <span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]}</span><div class="meta">${[u.pos,u.unit,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':contactBtns(u)}</div></div>`).join('')}</div></div></section>`;
+    $('#view').innerHTML=intro('Сотрудники','Коллеги департамента: позвонить или написать в WhatsApp')+`<section class="wrap"><div class="sec" style="margin-top:0"><h2>Все · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><div class="meta">${[u.pos,u.phone].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':contactBtns(u)}</div></div>`).join('')}</div></div></section>`;
     return;
   }
   const pend=S.users.filter(u=>u.status==='pending'),act=S.users.filter(u=>u.status==='active'),blk=S.users.filter(u=>u.status==='blocked');
@@ -887,7 +915,7 @@ function vTeam(){
   <div class="sec"><h2>Заявки на регистрацию${pend.length?` · ${pend.length}`:''}</h2>${pend.length?`<div class="nlist">${pend.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
     <div class="uacts"><button class="pri" data-a="approve" data-r="employee" data-id="${u.id}">Одобрить</button><button data-a="approve" data-r="manager" data-id="${u.id}">Как руководителя</button><button class="danger" data-a="delete" data-id="${u.id}">Отклонить</button></div></div>`).join('')}</div>`:'<div class="empty">Новых заявок нет.</div>'}</div>
   <div class="sec"><h2>Активные · ${act.length}</h2><div class="nlist">${act.map(u=>`<div class="urow"><span class="av">${esc(initials(u.name))}</span>${who(u)}
-    <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}<a class="cb" href="#/space/${esc(u.id)}" title="Личное пространство сотрудника">${I('lock')}Пространство</a></div></div>`).join('')}</div></div>
+    <div class="uacts">${u.id===S.me.id?'<span class="mut small">это вы</span>':`<select data-a="role" data-id="${u.id}" aria-label="Роль">${['employee','manager','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select><button class="danger" data-a="block" data-id="${u.id}">Заблокировать</button>`}<a class="cb" href="#/space/${esc(u.id)}" title="Профиль и личное пространство сотрудника">${I('profile')}Профиль</a></div></div>`).join('')}</div></div>
   ${auditHtml()}
   ${blk.length?`<div class="sec"><h2>Заблокированные</h2><div class="nlist">${blk.map(u=>`<div class="urow"><span class="av" style="background:var(--line2)">${esc(initials(u.name))}</span>${who(u)}<div class="uacts"><button data-a="unblock" data-id="${u.id}">Разблокировать</button><button class="danger" data-a="delete" data-id="${u.id}">Удалить</button></div></div>`).join('')}</div></div>`:''}
   </section>`;
@@ -912,34 +940,99 @@ const skind=f=>{const t=f.type||'',n=String(f.name||'').toLowerCase();
   return'other'};
 const spUrl=(uid,f,dl)=>`/api/space?uid=${enc(uid)}&file=${enc(f.id)}${dl?'&dl=1':''}`;
 let BLOBC=null;
+// Аватар: фото видят сам сотрудник и администратор, остальные — инициалы
+const avHtml=(u,cls='')=>u&&u.av&&(u.id===S.me.id||S.me.role==='admin')?`<img class="avimg ${cls}" src="/api/space?avatar=${enc(u.id)}&v=${u.av}" alt="">`:`<span class="av ${cls}">${esc(initials(u&&u.name))}</span>`;
+// Профиль = своя карточка слева + личное пространство справа. Админ так же открывает профиль сотрудника (#/space/ID).
 async function vSpace(){
-  const uid=location.hash.replace(/^#\/?/,'').split('/')[1]||S.me.id;
-  if(uid!==S.me.id&&S.me.role!=='admin'){location.hash='#/space';return}
-  const own=uid===S.me.id,who=own?S.me:userById(uid);
+  const h=location.hash.replace(/^#\/?/,'').split('/'),uid=(h[0]==='space'&&h[1])||S.me.id;
+  if(uid!==S.me.id&&S.me.role!=='admin'){location.hash='#/profile';return}
+  const own=uid===S.me.id,u=own?S.me:userById(uid);
+  if(!u){$('#view').innerHTML=intro('Профиль','Сотрудник не найден.');return}
   if(!S.sp||S.sp.uid!==uid)S.sp={uid,data:null,k:'all',q:'',ups:[]};
-  $('#view').innerHTML=intro(own?'Личное пространство':'Пространство: '+esc(who?.name||'сотрудник'),
-    own?'Ваши фото, видео, отчёты и презентации. Видите только вы — и администратор сайта.':'Вы видите это как администратор. Сотрудник видит только своё.',
-    own?'':`<a class="dl" href="#/team">← К сотрудникам</a>`)+
-  `<section class="wrap"><div class="spbar" id="spbar"><span class="mut">Загрузка…</span></div>
-   <div class="drop" id="drop"><span>Перетащите файлы сюда или</span><label class="btnf">${I('down')}Выбрать файлы<input type="file" id="spf" multiple hidden></label><span class="small">Фото, видео, PDF, Word, Excel, PowerPoint — до 200 МБ за файл</span></div>
-   <div class="uplist" id="spup"></div>
-   <div class="listhead"><h2>Файлы</h2><div class="filters"><div class="achips" id="spk" style="margin:0">${Object.entries(SK).map(([k,v])=>`<button data-sk="${k}" class="${S.sp.k===k?'on':''}">${v}</button>`).join('')}</div><input id="spq" type="search" placeholder="Поиск по названию" aria-label="Поиск по файлам"></div></div>
-   <div id="spl"></div></section>`;
+  const mine=S.works.filter(w=>w.assignee===uid),open=mine.filter(w=>!isDone(w)).length,late=mine.filter(isLate).length;
+  $('#view').innerHTML=`<section class="wrap pgrid">
+  <aside class="pside">
+    ${own?'':`<a class="back" href="#/team">← К сотрудникам</a>`}
+    <div class="pphoto">${avHtml(u,'huge')}<label class="phchg" title="Загрузить фото профиля">📷<input type="file" accept="image/*" id="avf" hidden></label></div>
+    <h2 class="pname">${esc(u.name)}</h2>
+    <div class="plog"><span>${I('profile')}${esc(u.login||'')}</span><span class="role ${u.role==='admin'?'admin':''}">${ROLE[u.role]||''}</span></div>
+    ${u.pos||u.unit?`<div class="pmeta">${esc([u.pos,u.unit].filter(Boolean).join(' · '))}</div>`:''}
+    ${u.phone?`<div class="pmeta">${esc(u.phone)}</div>`:''}${own?'':contactBtns(u,true)}
+    ${own?`<button class="pri wide" id="editp">✎ Редактировать профиль</button>`:''}
+    <div class="pabout"><b>${I('cmt')}Обо мне</b><p>${u.about?esc(u.about):`<span class="mut">${own?'Пока пусто — нажмите «Редактировать профиль».':'Не заполнено.'}</span>`}</p></div>
+    <div class="pmenu" id="pmenu"></div>
+    <div class="pfacts"><div><b>${mine.length}</b>задания</div><div><b>${open}</b>в работе</div><div><b class="${late?'lt':''}">${late}</b>просрочено</div></div>
+    ${own?`<button class="wide" id="logout">Выйти из аккаунта</button>`:''}
+  </aside>
+  <div class="pmain">
+    <div class="pmh"><h2>${own?'Моё пространство':'Пространство сотрудника'}</h2><span class="lockn">${I('lock')}${own?'Видите только вы и администратор':'Вы видите это как администратор'}</span></div>
+    <div class="spbar" id="spbar"><span class="mut">Загрузка…</span></div>
+    <div class="drop" id="drop"><span>Перетащите файлы сюда или</span><label class="btnf">${I('down')}Выбрать файлы<input type="file" id="spf" multiple hidden></label><span class="small">Фото, видео, PDF, Word, Excel, PowerPoint — до 200 МБ за файл</span></div>
+    <div class="uplist" id="spup"></div>
+    <div class="listhead"><h2 id="spt">Файлы</h2><div class="filters"><input id="spq" type="search" placeholder="Поиск по названию" aria-label="Поиск по файлам"></div></div>
+    <div id="spl"></div>
+  </div></section>`;
   $('#spq').value=S.sp.q;$('#spq').oninput=e=>{S.sp.q=e.target.value;renderSpace()};
-  $('#spk').onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;S.sp.k=b.dataset.sk;$('#spk').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderSpace()};
+  $('#pmenu').onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;S.sp.k=b.dataset.sk;renderSpace();if(innerWidth<860)$('#spt').scrollIntoView({behavior:'smooth'})};
   $('#spf').onchange=e=>{const fs=[...e.target.files];e.target.value='';spUpload(fs)};
+  $('#avf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAvatar(uid,f)};
+  if(own){$('#editp').onclick=openProfileEdit;$('#logout').onclick=async()=>{try{await post('/api/auth',{action:'logout'},{quiet:true})}catch{}S.me=null;liveStop();showAuth()}}
   const dz=$('#drop');
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
   dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');spUpload([...e.dataTransfer.files])};
   $('#spl').onclick=spClick;
-  renderUps();
+  renderUps();renderMenu();
   try{S.sp.data=await call('/api/space?uid='+enc(uid))}catch(x){$('#spl').innerHTML=`<div class="empty">${esc(errText(x))}</div>`;$('#spbar').innerHTML='';return}
-  if(S.route==='space'&&S.sp.uid===uid)renderSpace();
+  if((S.route==='space'||S.route==='profile')&&S.sp.uid===uid)renderSpace();
+}
+function renderMenu(){
+  const el=$('#pmenu');if(!el)return;const fs=S.sp.data?S.sp.data.files:[];
+  const ic={all:'docs',img:'di',video:'cmt',doc:'file',pres:'vnd',other:'clip'};
+  el.innerHTML=`<div class="pmt">${I('docs')}${S.sp.uid===S.me.id?'Мой контент':'Контент'}</div>`+Object.entries(SK).map(([k,v])=>{const n=k==='all'?fs.length:fs.filter(f=>skind(f)===k).length;
+    return `<button data-sk="${k}" class="${S.sp.k===k?'on':''}"><span>${v}</span><b>${n}</b></button>`}).join('');
+}
+// Фото профиля: квадрат по центру, 512×512, JPEG
+async function setAvatar(uid,file){
+  try{
+    const bmp=await createImageBitmap(file),m=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;
+    c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,512,512);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    const d=await call(`/api/space?avatar&uid=${enc(uid)}`,{method:'POST',headers:{'content-type':'image/jpeg'},body:b});
+    if(uid===S.me.id)S.me={...S.me,av:d.av};const u=userById(uid);if(u)u.av=d.av;
+    toast('Фото обновлено');renderChrome();vSpace();
+  }catch(x){toast(x&&x.message&&ERR[x.message]?errText(x):'Не получилось загрузить фото. Попробуйте другой снимок (JPEG/PNG).')}
+}
+function openProfileEdit(){
+  const me=S.me;
+  $('#frm').innerHTML=`<h2>Редактировать профиль</h2>
+  <div class="pedph">${avHtml(me,'big')}<div class="acts" style="margin:0;justify-content:flex-start"><label class="btnl">📷 Загрузить фото<input type="file" accept="image/*" id="avf2" hidden></label>${me.av?'<button type="button" data-act="delav">Удалить фото</button>':''}</div></div>
+  <label class="f">ФИО<input name="name" value="${esc(me.name)}" required minlength="3" maxlength="120"></label>
+  <div class="row"><label class="f">Должность<input name="pos" value="${esc(me.pos)}" maxlength="120"></label><label class="f">Служба / отдел<input name="unit" value="${esc(me.unit)}" maxlength="120"></label></div>
+  <label class="f">Телефон<input name="phone" type="tel" value="${esc(me.phone||'')}" maxlength="40"></label>
+  <label class="f">Обо мне <span class="mut small">— видите только вы и администратор</span><textarea name="about" rows="3" maxlength="1000" placeholder="Чем занимаетесь, зона ответственности, опыт">${esc(me.about||'')}</textarea></label>
+  <div class="mut small">Коллеги видят только ФИО, должность и телефон.</div>
+  <details class="pwbox"><summary>Сменить пароль</summary>
+   <label class="f">Текущий пароль<input name="o" type="password" autocomplete="current-password"></label>
+   <div class="row"><label class="f">Новый (не короче 8)<input name="n" type="password" autocomplete="new-password" minlength="8"></label><label class="f">Повторите новый<input name="n2" type="password" autocomplete="new-password" minlength="8"></label></div>
+   <div class="acts" style="margin-top:4px"><button type="button" data-act="pw">Сменить пароль</button></div></details>
+  <div class="err" id="err"></div>
+  <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Сохранить</button></div>`;
+  const F=$('#frm');
+  F.onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='close')return $('#dlg').close();
+    if(a==='delav'){try{await post('/api/space',{action:'delavatar'});S.me={...S.me,av:0};const u=userById(S.me.id);if(u)u.av=0;$('#dlg').close();renderChrome();vSpace();toast('Фото удалено')}catch(x){$('#err').textContent=errText(x)}}
+    if(a==='pw'){const o=F.o.value,n=F.n.value;if(n.length<8){$('#err').textContent='Новый пароль — не короче 8 символов.';return}if(n!==F.n2.value){$('#err').textContent='Новые пароли не совпадают.';return}
+      try{await post('/api/auth',{action:'password',oldPassword:o,newPassword:n});F.o.value=F.n.value=F.n2.value='';$('#err').textContent='';toast('Пароль изменён')}catch(x){$('#err').textContent=errText(x)}}};
+  $('#avf2').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){$('#dlg').close();setAvatar(S.me.id,f)}};
+  F.onsubmit=async e=>{e.preventDefault();const g=k=>String(F[k].value||'').trim();
+    try{const d=await post('/api/auth',{action:'profile',name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone'),about:F.about.value.trim()});S.me={...S.me,...d.me};$('#dlg').close();renderChrome();vSpace();toast('Профиль сохранён')}catch(x){$('#err').textContent=errText(x)}};
+  showDlg();
 }
 function renderSpace(){
   const d=S.sp.data;if(!d||!$('#spl'))return;
   const pc=Math.min(100,d.used/d.quota*100);
-  $('#spbar').innerHTML=`<div class="sphero"><b>Занято ${fmtSize(d.used)} из ${fmtSize(d.quota)} · файлов: ${d.files.length}</b><span class="lockn">${I('lock')}Только ${d.owner.id===S.me.id?'вы':esc(d.owner.name)} и администратор</span></div><div class="track"><i class="${pc>90?'full':''}" style="width:${pc.toFixed(1)}%"></i></div>`;
+  $('#spbar').innerHTML=`<div class="sphero"><b>Занято ${fmtSize(d.used)} из ${fmtSize(d.quota)}</b><span class="mut small">файлов: ${d.files.length}</span></div><div class="track"><i class="${pc>90?'full':''}" style="width:${pc.toFixed(1)}%"></i></div>`;
+  renderMenu();if($('#spt'))$('#spt').textContent=S.sp.k==='all'?'Все файлы':SK[S.sp.k];
   const q=S.sp.q.trim().toLowerCase(),k=S.sp.k;
   let rows=d.files;if(k!=='all')rows=rows.filter(f=>skind(f)===k);if(q)rows=rows.filter(f=>f.name.toLowerCase().includes(q));
   const uid=S.sp.uid;
@@ -993,31 +1086,7 @@ async function spUpload(files){
 }
 
 /* ---------- Профиль ---------- */
-function vProfile(){
-  const me=S.me,mine=S.works.filter(w=>w.assignee===me.id),open=mine.filter(w=>!isDone(w)).length,late=mine.filter(isLate).length;
-  $('#view').innerHTML=intro('Профиль','')+`<section class="wrap"><div class="cards2">
-  <div class="panel"><div class="phero"><span class="av big">${esc(initials(me.name))}</span><div><h2 style="color:var(--ink)">${esc(me.name)}</h2><div class="meta"><span class="role ${me.role==='admin'?'admin':''}">${ROLE[me.role]}</span><span>логин: ${esc(me.login||'')}</span></div></div></div>
-   <div class="facts"><div><span>Мои задания</span>${mine.length}</div><div><span>В работе</span>${open}</div><div><span>Просрочено</span>${late}</div></div>
-   <a class="dl" href="#/space" style="justify-content:center">${I('lock')}Моё личное пространство — фото, видео, отчёты</a>
-   <button type="button" id="logout">Выйти из аккаунта</button></div>
-  <form class="panel" id="pf"><h2>Мои данные</h2>
-   <label class="f">ФИО<input name="name" value="${esc(me.name)}" required minlength="3"></label>
-   <div class="row"><label class="f">Должность<input name="pos" value="${esc(me.pos)}"></label><label class="f">Служба / отдел<input name="unit" value="${esc(me.unit)}"></label></div>
-   <label class="f">Телефон<input name="phone" type="tel" value="${esc(me.phone||'')}"></label>
-   <div class="err" id="pfE"></div><div class="acts"><button class="pri">Сохранить</button></div></form>
-  <form class="panel" id="pw"><h2>Смена пароля</h2>
-   <label class="f">Текущий пароль<input name="o" type="password" autocomplete="current-password" required></label>
-   <label class="f">Новый пароль (не короче 8)<input name="n" type="password" autocomplete="new-password" required minlength="8"></label>
-   <label class="f">Повторите новый<input name="n2" type="password" autocomplete="new-password" required minlength="8"></label>
-   <div class="err" id="pwE"></div><div class="acts"><button class="pri">Сменить пароль</button></div></form>
-  </div></section>`;
-  $('#logout').onclick=async()=>{try{await post('/api/auth',{action:'logout'},{quiet:true})}catch{}S.me=null;liveStop();showAuth()};
-  $('#pf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
-    try{const d=await post('/api/auth',{action:'profile',name:g('name'),pos:g('pos'),unit:g('unit'),phone:g('phone')});S.me={...S.me,...d.me};renderChrome();toast('Данные сохранены');vProfile()}catch(x){$('#pfE').textContent=errText(x)}};
-  $('#pw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
-    if(f.get('n')!==f.get('n2')){$('#pwE').textContent='Новые пароли не совпадают.';return}
-    try{await post('/api/auth',{action:'password',oldPassword:f.get('o'),newPassword:f.get('n')});e.target.reset();$('#pwE').textContent='';toast('Пароль изменён')}catch(x){$('#pwE').textContent=errText(x)}};
-}
+const vProfile=()=>vSpace();
 
 /* ---------- окно задания ---------- */
 function showDlg(){if(!$('#dlg').open)$('#dlg').showModal()}

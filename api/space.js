@@ -4,7 +4,7 @@
 // функция только выдаёт разовый ключ на загрузку в папку владельца и затем записывает файл в список.
 import { get, head, del } from '@vercel/blob';
 import { handleUpload } from '@vercel/blob/client';
-import { HttpError, json, handle, str, body, readJSON, mutate, NOCHANGE, auth, uid, nowIso } from './_lib.js';
+import { HttpError, json, handle, str, body, readJSON, mutate, NOCHANGE, auth, uid, nowIso, USERS, putFile, MAX_FILE } from './_lib.js';
 
 export const MAX_SIZE = 200 * 1024 * 1024; // один файл — до 200 МБ
 export const QUOTA = 500 * 1024 * 1024;    // у каждого — до 500 МБ
@@ -40,6 +40,15 @@ export const GET = handle(async (req) => {
       return { id: u.id, name: u.name, count: data.files.length, used: used(data) };
     }));
     return json({ users: rows, quota: QUOTA });
+  }
+
+  // Фото профиля: видят сам сотрудник и администратор
+  if (url.searchParams.has('avatar')) {
+    const u = targetOf(me, users, url.searchParams.get('avatar') || null);
+    if (!u.avPath) throw new HttpError(404, 'notfound');
+    const r = await get(u.avPath, { access: 'private' });
+    if (!r || !r.stream) throw new HttpError(404, 'notfound');
+    return new Response(r.stream, { headers: { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } });
   }
 
   const u = targetOf(me, users, url.searchParams.get('uid'));
@@ -93,8 +102,39 @@ export const POST = handle(async (req) => {
   }
 
   const { me, users } = await auth(req);
+
+  // Новое фото профиля: тело — картинка (браузер уже обрезал до квадрата и сжал)
+  if (url.searchParams.has('avatar')) {
+    const u = targetOf(me, users, url.searchParams.get('uid') || null);
+    const type = str((req.headers.get('content-type') || '').split(';')[0], 60).toLowerCase();
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) throw new HttpError(400, 'bad');
+    const buf = Buffer.from(await req.arrayBuffer());
+    if (!buf.length || buf.length > MAX_FILE) throw new HttpError(413, 'toolarge');
+    const path = `avatars/${u.id}/${Date.now()}.jpg`;
+    await putFile(path, buf, type);
+    let old = null;
+    await mutate(USERS, () => [], (list) => {
+      const x = list.find((y) => y.id === u.id);
+      if (!x) throw new HttpError(404, 'notfound');
+      old = x.avPath || null; x.avPath = path; x.av = Date.now();
+    });
+    if (old) await del(old).catch(() => {});
+    return json({ av: Date.now() });
+  }
+
   const b = await body(req);
   const u = targetOf(me, users, str(b.uid, 80) || null);
+
+  if (b.action === 'delavatar') {
+    let old = null;
+    await mutate(USERS, () => [], (list) => {
+      const x = list.find((y) => y.id === u.id);
+      if (!x || !x.avPath) return NOCHANGE;
+      old = x.avPath; delete x.avPath; x.av = 0;
+    });
+    if (old) await del(old).catch(() => {});
+    return json({ av: 0 });
+  }
 
   // 2) Файл загружен — проверяем его в хранилище и записываем в список
   if (b.action === 'add') {
