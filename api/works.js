@@ -7,8 +7,8 @@ import {
   uid, today, nowIso, okDate, notify, delFiles,
 } from './_lib.js';
 
-const DIRS = ['ts', 'kp', 'lifts', 'estakada', 'vnd', 'di'];
-const MAXSTAGE = { ts: 3, kp: 3, lifts: 6, estakada: 3, vnd: 3, di: 3 };
+const DIRS = ['ts', 'kp', 'lifts', 'estakada', 'vnd', 'di', 'remarks'];
+const MAXSTAGE = { ts: 3, kp: 3, lifts: 6, estakada: 3, vnd: 3, di: 3, remarks: 4 };
 
 export const GET = handle(async (req) => {
   await auth(req);
