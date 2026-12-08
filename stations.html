@@ -177,6 +177,32 @@ table.matrix{border-collapse:separate;border-spacing:3px;width:100%;min-width:72
 .hs.hl{fill:rgba(7,87,213,.18);stroke:var(--sel);stroke-width:5}
 .roominfo{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:9px;padding:8px 12px;font-size:13px;background:var(--panel)}
 .roominfo b{font-size:14px}
+.ptl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.addp{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:9px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.addp.on{background:#fff;color:var(--blue)}
+.schema.plan.picking{cursor:crosshair}
+.pickhint{color:var(--blue)}
+.pact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pact button,.pacts button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.pact button.pri,.pacts button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.pact button.danger{color:var(--st-open);border-color:currentColor}
+.pact .seg button{border:0;border-radius:0}
+.phead{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.phadd{margin-left:auto;border:1px dashed var(--blue);color:var(--blue);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px}
+.phadd.big{display:block;margin:10px 0 0;text-align:center;padding:12px;font-size:15px}
+.pphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:8px}
+.ph{position:relative;display:block}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.phdel{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:12px;line-height:24px;padding:0}
+.phist{margin-top:10px;font-size:12px;display:grid;gap:3px;border-top:1px solid var(--line);padding-top:8px}
+.pdlg{border:0;border-radius:14px;padding:0;width:min(520px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pdlg::backdrop{background:rgba(20,30,50,.45)}
+.pdlg form{padding:18px;display:grid;gap:10px}.pdlg h3{margin:0;font-size:17px}
+.pdlg label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.pdlg input:not([type=file]),.pdlg select,.pdlg textarea{font:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px;width:100%;box-sizing:border-box}
+.pacts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.perr{color:var(--st-open);font-size:13px;min-height:1em}
+.small{font-size:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:100;max-width:92vw}
 footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:var(--muted)}
 </style>
 </head>
@@ -240,6 +266,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 24px;font-size:12px;color:v
   </section>
 </div>
 <footer id="foot"></footer>
+<dialog id="pdlg" class="pdlg"><form id="pfrm" method="dialog"></form></dialog>
 
 <script>
 (async () => {
@@ -255,6 +282,29 @@ if (EMBED) {
   new ResizeObserver(say).observe(document.body); addEventListener('load', say);
 }
 const D = window.LRT_DATA;
+// Замечания с сайта: новые (items) и статус/фото/история к замечаниям из отчётов (ext) — из /api/problems
+const BASE = Object.fromEntries(D.stations.map(s => [s.id, (s.problems || []).map(p => ({ ...p }))]));
+let ME = null, PX = { items: [], ext: {} }, VER;
+const isBoss = () => ME && (ME.role === "admin" || ME.role === "manager");
+async function api(url, o = {}) {
+  let r; try { r = await fetch(url, { credentials: "same-origin", cache: "no-store", ...o }); } catch { throw new Error("net"); }
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) throw new Error(d.error || "net");
+  return d;
+}
+const postJ = (url, b) => api(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+const ERRS = { forbidden: "Недостаточно прав для этого действия.", toolarge: "Фото слишком большое.", toomany: "К замечанию уже прикреплено 20 фото.",
+  notfound: "Замечание не найдено — возможно, его удалили.", busy: "Сейчас сохраняют несколько человек. Повторите через пару секунд.",
+  bad: "Проверьте, правильно ли заполнены поля.", net: "Нет связи с сервером. Проверьте интернет.", auth: "Сессия истекла — войдите в реестр снова.", format: "Этот формат фото не поддерживается — сохраните снимок как JPEG." };
+const errMsg = x => ERRS[x.message] || "Не получилось сохранить. Попробуйте ещё раз.";
+function mergeProblems() {
+  for (const s of D.stations) {
+    const base = BASE[s.id].map(p => { const x = PX.ext[p.id]; return x ? { ...p, status: x.status || p.status, photos: x.photos || [], history: x.history || [], workId: x.workId || null } : p; });
+    s.problems = base.concat(PX.items.filter(it => it.st === s.id).map(it => ({ ...it, own: true, room: roomOfItem(s, it) })));
+  }
+}
+async function loadProblems() { try { PX = await api("/api/problems"); } catch {} mergeProblems(); }
+function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => el.remove(), 4000); }
 // Уровни сверху вниз — как в разрезе эстакадной станции
 const LEVEL_STACK = ["platforms", "mezz", "hall", "ground", "basement"];
 const STATUS_FILTERS = { active: "Активные", open: "Открыто", work: "В работе", done: "Устранено", all: "Все" };
@@ -411,7 +461,8 @@ const firstNum = n => { const m = String(n ?? "").match(/\d+/); return m ? m[0] 
 let VB = null; // текущее окно просмотра {x,y,w,h}
 function renderTools(s) {
   const has = !!sheetOf(s, state.lvl), site = state.lvl === "site";
-  $("ptools").innerHTML = (has && !site ? `<div class="seg" role="group" aria-label="Вид"><button data-view="plan" class="${state.view === "plan" ? "on" : ""}">Чертёж ЭП</button><button data-view="schema" class="${state.view !== "plan" ? "on" : ""}">Упрощённая схема</button></div>` : "<span></span>")
+  const addBtn = `<button class="addp${state.pick ? " on" : ""}" data-addp>${state.pick ? "Отмена" : "+ Замечание"}</button>`;
+  $("ptools").innerHTML = `<div class="ptl">${addBtn}` + (has && !site ? `<div class="seg" role="group" aria-label="Вид"><button data-view="plan" class="${state.view === "plan" ? "on" : ""}">Чертёж ЭП</button><button data-view="schema" class="${state.view !== "plan" ? "on" : ""}">Упрощённая схема</button></div>` : "") + "</div>"
     + (usePlan(s) ? `<div class="zoom"><button data-zoom="1" title="Приблизить">+</button><button data-zoom="-1" title="Отдалить">−</button><button data-zoom="0" title="Весь чертёж">⟲</button><span class="zh">${matchMedia('(pointer:coarse)').matches?'двигайте пальцем · разведите два пальца, чтобы приблизить':'тащите мышью · Ctrl+колесо · двойной щелчок'}</span></div>` : "");
 }
 // помещения без номера в схеме — ищем по названию в экспликации (А/В латиницей и кириллицей)
@@ -428,7 +479,18 @@ function roomNum(s, pg, r) {
   const hit = Object.entries(names).find(([k, v]) => re.test(norm(v.name)) && pg.nums[k]);
   return hit ? hit[0] : null;
 }
+function roomOfItem(s, it) {
+  const pg = PL.pages[String(it.sheet)]; if (!pg || !it.rn) return null;
+  const lvl = levelsOf(s).find(l => l.id === it.level), r = lvl && lvl.rooms.find(r => roomNum(s, pg, r) === it.rn);
+  return r ? r.id : null;
+}
+function nearestRoom(pg, x, y) {
+  let best = null, bd = pg.w / 14;
+  for (const [n, pts] of Object.entries(pg.nums)) for (const [px, py] of pts) { const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
 function markerXY(pg, p, s) {
+  if (p.px != null && String(p.sheet) === String(sheetOf(s, state.lvl))) return { x: p.px, y: p.py, R: Math.max(10, pg.w / 110) };
   const lvl = levelOf(s, p.level), r = lvl.rooms.find(r => r.id === p.room);
   const n = roomNum(s, pg, r), pts = n && pg.nums[n];
   if (!pts) return null;
@@ -465,6 +527,8 @@ function renderPlan(s) {
   $("lvl-hint").textContent = `${lvl.hint} · чертёж ЭП, стр. ${sheet}` + (lost ? ` · ${lost} замечани${lost === 1 ? "е" : "й"} без точки на чертеже — см. список справа` : "");
   $("legend").innerHTML = Object.values(D.statuses).map(st => `<span><i style="background:${st.color}"></i>${st.name}</span>`).join("")
     + `<span>· цифры в кружках — номера помещений по экспликации ЭП, наведите или нажмите</span>`;
+  if (state.pick) $("lvl-hint").innerHTML = `<b class="pickhint">Нажмите на чертеже место, где замечание</b> — можно сначала приблизить`;
+  svg.classList.toggle("picking", !!state.pick);
   renderRoomInfo(s);
 }
 function renderRoomInfo(s) {
@@ -509,7 +573,10 @@ function fitTouch() { const pg = pageOf(station()); $("schema").style.touchActio
       VB = { ...st.V }; zoomPlan(d / st.d, st.m.x, st.m.y); } });
   const end = e => { P.delete(e.pointerId); svg.classList.remove("drag"); if (P.size) begin(); else st = null; };
   svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
-  svg.addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  svg.addEventListener("click", e => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); dragged = false; } }, true);
+  // режим «+ Замечание»: нажатие на чертёж ставит точку и открывает форму
+  svg.addEventListener("click", e => { if (!state.pick || !on()) return; e.stopImmediatePropagation(); e.preventDefault();
+    const p = pt(e.clientX, e.clientY); state.pick = false; render(); openForm({ px: p.x, py: p.y }); }, true);
   svg.addEventListener("wheel", e => { if (!on() || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const p = pt(e.clientX, e.clientY); zoomPlan(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, { passive: false });
   svg.addEventListener("dblclick", e => { if (!on()) return; e.preventDefault(); const p = pt(e.clientX, e.clientY); zoomPlan(1.6, p.x, p.y); });
   svg.addEventListener("dragstart", e => e.preventDefault());
@@ -607,8 +674,25 @@ function renderDetail(s) {
       <dt>Описание</dt><dd>${esc(p.description || "—")}</dd>
       <dt>Выявлено</dt><dd>${esc((p.opened || "—").split("-").reverse().join("."))}</dd>
       <dt>Ответственный</dt><dd>${esc(p.responsible || "—")}</dd>
-      <dt>Источник</dt><dd class="muted" style="font-size:12px">${esc(p.source || "—")}</dd>
-    </dl>`;
+      <dt>Источник</dt><dd class="muted" style="font-size:12px">${esc(p.own ? "Добавлено на сайте: " + p.by : p.source || "—")}</dd>
+    </dl>` + detailExtra(s, p);
+}
+const phUrl = (p, f) => `/api/problems?id=${encodeURIComponent(p.id)}&photo=${encodeURIComponent(f.id)}`;
+function detailExtra(s, p) {
+  const ph = p.photos || [], hist = (p.history || []).slice(-6).reverse();
+  const canDelPh = f => ME && (f.uid === ME.id || ME.role === "admin");
+  const dt = d => new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<div class="pact">
+    <div class="seg" role="group" aria-label="Статус">${Object.entries(D.statuses).map(([k, v]) => `<button data-pst="${k}" class="${p.status === k ? "on" : ""}">${v.name}</button>`).join("")}</div>
+  </div>
+  <div class="phead"><b>Фото</b> <span class="muted">${ph.length || "нет"}</span>
+    <label class="phadd">+ Фото<input type="file" accept="image/*" multiple data-addph hidden></label></div>
+  ${ph.length ? `<div class="pphotos">${ph.map(f => `<span class="ph"><a href="${phUrl(p, f)}" target="_blank" rel="noopener" title="${esc(f.by + ", " + dt(f.date))}"><img src="${phUrl(p, f)}" loading="lazy" alt="Фото к замечанию"></a>${canDelPh(f) ? `<button class="phdel" data-phdel="${f.id}" title="Удалить фото" aria-label="Удалить фото">✕</button>` : ""}</span>`).join("")}</div>` : ""}
+  <div class="pact">${p.workId
+      ? `<button data-openwork="${esc(p.workId)}">Открыть задание</button>`
+      : isBoss() ? `<button class="pri" data-mktask>Поставить задание</button>` : ""}
+    ${p.own && ME && (p.uid === ME.id || ME.role === "admin") ? `<button class="danger" data-pdel>Удалить замечание</button>` : ""}</div>
+  ${hist.length ? `<div class="phist">${hist.map(h => `<div><span class="muted">${dt(h.date)}</span> ${esc(h.by)}${h.status ? ` → <b>${esc(D.statuses[h.status]?.name || h.status)}</b>` : ""}${h.note ? ` · ${esc(h.note)}` : ""}</div>`).join("")}</div>` : ""}`;
 }
 
 function renderList(s) {
@@ -661,6 +745,8 @@ function renderMatrix() {
 
 // ---------- события ----------
 document.addEventListener("click", e => {
+  const a = e.target.closest("[data-addp],[data-pst],[data-mktask],[data-openwork],[data-pdel],[data-phdel]");
+  if (a) { problemAction(a); return; }
   const z = e.target.closest("[data-zoom],[data-view],[data-room]");
   if (z) { const d = z.dataset;
     if (d.zoom) zoomPlan(+d.zoom === 0 ? 0 : +d.zoom > 0 ? 1.5 : 1 / 1.5);
@@ -690,7 +776,116 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("hashchange", () => { readHash(); render(); });
 
+// ---------- замечания: добавление, статус, фото, задание ----------
+const curP = () => problemsOf(station()).find(p => p.id === state.pid);
+const saved = d => { PX = d; mergeProblems(); render(); if (window.top !== window) parent.postMessage({ changed: 1 }, location.origin); };
+async function problemAction(a) {
+  const s = station(), p = curP(), d = a.dataset;
+  try {
+    if (a.hasAttribute("data-addp")) {
+      if (state.pick) { state.pick = false; render(); return; }
+      if (sheetOf(s, state.lvl)) { state.view = "plan"; state.pick = true; state.pid = null; render(); $("schema").scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else openForm(null);   // у уровня нет чертежа — без точки
+    } else if (!p) return;
+    else if (d.pst) { if (d.pst === p.status) return; a.disabled = true; saved(await postJ("/api/problems", { action: "status", id: p.id, status: d.pst })); toast("Статус: " + D.statuses[d.pst].name); }
+    else if (a.hasAttribute("data-mktask")) {
+      if (window.top === window) { toast("Откройте станции из реестра, чтобы поставить задание."); return; }
+      const lvl = levelOf(s, p.level), room = lvl.rooms.find(r => r.id === p.room);
+      parent.postMessage({ newTask: { pid: p.id, dir: /lift|escalator/.test(p.category) ? "lifts" : null, title: p.title,
+        object: `Ст. ${s.id} «${s.name}», ${lvl.name}${room ? ", " + room.name : p.rn ? ", пом. № " + p.rn : ""}`,
+        desc: [p.description, p.location, `Замечание №${pnum(s, p)} на странице «Станции».`].filter(Boolean).join("\n") } }, location.origin);
+    }
+    else if (d.openwork) { if (window.top !== window) parent.postMessage({ openWork: d.openwork }, location.origin); else location.href = "/#/work/" + d.openwork; }
+    else if (a.hasAttribute("data-pdel")) {
+      if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Точно удалить?"; return; }
+      const r = await postJ("/api/problems", { action: "delete", id: p.id }); state.pid = null; saved(r); toast("Замечание удалено");
+    }
+    else if (d.phdel) {
+      if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "?"; a.title = "Нажмите ещё раз, чтобы удалить"; return; }
+      saved(await postJ("/api/problems", { action: "delphoto", id: p.id, photo: d.phdel }));
+    }
+  } catch (x) { toast(errMsg(x)); a.disabled = false; }
+}
+document.addEventListener("change", async e => {
+  const inp = e.target.closest("input[data-addph]"); if (!inp || !inp.files.length) return;
+  const p = curP(); if (!p) return;
+  const files = [...inp.files]; inp.value = "";
+  try { saved(await uploadPhotos(p.id, files, t => toast(t))); toast("Фото добавлено"); } catch (x) { toast(errMsg(x)); }
+});
+// Сжатие на телефоне: длинная сторона до 1600 px, JPEG — обычно в 5–10 раз меньше исходника
+async function shrink(file) {
+  const ok = /^image\/(jpeg|png|webp)$/.test(file.type);
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+    if (b && (!ok || b.size < file.size)) return b;
+  } catch {}
+  if (ok) return file;
+  throw new Error("format");
+}
+async function uploadPhotos(id, files, say) {
+  let d = null;
+  for (let i = 0; i < files.length; i++) {
+    say && say(`Загружаю фото ${i + 1} из ${files.length}…`);
+    const b = await shrink(files[i]);
+    d = await api(`/api/problems?action=photo&id=${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": b.type }, body: b });
+  }
+  return d;
+}
+function openForm(pt) {
+  const s = station(), pg = pt && pageOf(s), lvl = levelOf(s, state.lvl);
+  const rn = pg ? nearestRoom(pg, pt.px, pt.py) : null, info = rn && pg.rooms[rn];
+  const where = [lvl.name, rn ? `помещение № ${rn}${info ? " — " + info.name : ""}` : ""].filter(Boolean).join(" → ");
+  const dlg = $("pdlg"), f = $("pfrm");
+  f.innerHTML = `<h3>Новое замечание · ${s.id} «${esc(s.name)}»</h3>
+    <div class="muted small">${esc(where)}${pt ? "" : " · без точки на чертеже"}</div>
+    <label>Что случилось<input name="title" required maxlength="200" placeholder="Например: разбито стекло у эскалатора"></label>
+    <label>Категория<select name="category">${Object.entries(D.categories).map(([k, n]) => `<option value="${k}"${k === "other" ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+    <label>Где точно<input name="location" maxlength="300" value="${esc(info ? info.name : "")}"></label>
+    <label>Подробнее<textarea name="description" rows="3" maxlength="3000"></textarea></label>
+    <label class="phadd big">📷 Добавить фото<input type="file" name="photos" accept="image/*" multiple hidden></label>
+    <div class="pphotos" id="pthumbs"></div>
+    <div class="perr" id="perr"></div>
+    <div class="pacts"><button type="button" data-pcancel>Отмена</button><button class="pri" type="submit">Сохранить</button></div>`;
+  let files = [];
+  const thumbs = () => { $("pthumbs").innerHTML = files.map((x, i) => `<span class="ph"><img src="${URL.createObjectURL(x)}" alt=""><button type="button" class="phdel" data-rm="${i}" aria-label="Убрать фото">✕</button></span>`).join(""); };
+  f.photos.onchange = () => { files = files.concat([...f.photos.files]).slice(0, 20); f.photos.value = ""; thumbs(); };
+  f.onclick = e => { const rm = e.target.closest("[data-rm]"); if (rm) { files.splice(+rm.dataset.rm, 1); thumbs(); } if (e.target.closest("[data-pcancel]")) dlg.close(); };
+  const id = "u-" + crypto.randomUUID();
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector("[type=submit]"); btn.disabled = true; $("perr").textContent = "";
+    const g = k => f[k].value.trim();
+    let made = false;
+    try {
+      btn.textContent = "Сохраняю…";
+      let d = await postJ("/api/problems", { action: "add", id, st: s.id, level: state.lvl, sheet: pt ? sheetOf(s, state.lvl) : null,
+        px: pt?.px, py: pt?.py, rn, title: g("title"), category: f.category.value, location: g("location"), description: g("description") });
+      made = true;
+      if (files.length) d = await uploadPhotos(id, files, t => { btn.textContent = t; });
+      dlg.close(); state.pid = id; saved(d); toast("Замечание добавлено");
+    } catch (x) {
+      if (made) { dlg.close(); state.pid = id; await loadProblems(); render(); toast("Замечание сохранено, но фото не загрузились: " + errMsg(x)); }
+      else { $("perr").textContent = errMsg(x); btn.disabled = false; btn.textContent = "Сохранить"; }
+    }
+  };
+  dlg.showModal(); setTimeout(() => f.title.focus(), 50);
+}
+// обновления от других: раз в 15 с маленькая проверка, данные — только если что-то изменилось
+async function tickP() {
+  if (document.visibilityState !== "visible" || $("pdlg").open) return;
+  try { const { v } = await api("/api/auth?v"); if (v !== VER) { const was = VER; VER = v; if (was !== undefined) { await loadProblems(); render(); } } } catch {}
+}
+setInterval(tickP, 15000);
+document.addEventListener("visibilitychange", tickP);
+addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.reload) loadProblems().then(render); });
+
 $("foot").textContent = "← / → — соседняя станция, Esc — снять выделение.";
+try { ME = (await api("/api/auth")).me; } catch {}
+try { VER = (await api("/api/auth?v")).v; } catch {}
+await loadProblems();
 readHash();
 render();
 })();

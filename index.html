@@ -523,6 +523,7 @@ function route(){
   if(r==='home'&&h[1])S.dir=dirOf(h[1])?h[1]:'all';
   S.st=r==='stations'&&/^d{3}$/.test(h[1]||'')?h[1]:null;
   S.route=r;renderChrome();renderView();window.scrollTo(0,0);
+  if(h[0]==='work'&&h[1]&&S.works.some(w=>w.id===h[1]))openWork(h[1]);  // ссылка на задание: #/work/ID
 }
 addEventListener('hashchange',()=>{if(S.me)route()});
 $('#meBtn').onclick=()=>{location.hash='#/profile'};
@@ -609,6 +610,15 @@ addEventListener('message',e=>{
   const fr=$('#stemb');
   if(e.data.stH&&fr&&e.source===fr.contentWindow)fr.style.height=Math.min(Math.max(e.data.stH,400),2400)+'px';
   if(e.data.st&&fr&&e.source===fr.contentWindow){S.stSel=e.data.st;markSel()}
+  // из страницы станций (встроенной на главной или в разделе «Станции»)
+  const own=[...document.querySelectorAll('iframe')].some(f=>f.contentWindow===e.source);
+  if(!own)return;
+  if(e.data.openWork){if(S.works.some(w=>w.id===e.data.openWork))openWork(e.data.openWork);else toast('Задание не найдено — возможно, удалено')}
+  if(e.data.newTask&&isBoss(S.me)){const t=e.data.newTask,src=e.source;
+    openNew({head:'Задание по замечанию',dir:t.dir,title:t.title,object:t.object,desc:t.desc},async id=>{
+      try{await post('/api/problems',{action:'link',id:t.pid,workId:id},{quiet:true})}catch(x){toast(errText(x))}
+      src.postMessage({reload:1},location.origin)})}
+  if(e.data.changed)tick();
 });
 // высота встроенной схемы — по её содержимому (страница своя, читаем напрямую)
 setInterval(()=>{const fr=$('#stemb');if(!fr)return;try{const hh=fr.contentDocument.documentElement.scrollHeight;if(hh>100){const v=Math.min(hh,2400)+'px';if(fr.style.height!==v)fr.style.height=v}}catch{}},400);
@@ -910,20 +920,21 @@ async function uploadFiles(w,files){
   }
   toast(bad.length?`Не загружено: ${bad.join('; ')}`:`Загружено файлов: ${ok}`);
 }
-function openNew(){
-  const d0=dirOf(S.dir)||DIRS[0],nid=newId();
-  $('#frm').innerHTML=`<h2>Новое задание</h2>
+// pre — заполнить форму заранее (например, из замечания на станции); after(id) — после создания.
+function openNew(pre={},after=null){
+  const d0=dirOf(pre.dir||S.dir)||DIRS[0],nid=newId();
+  $('#frm').innerHTML=`<h2>${pre.head||"Новое задание"}</h2>
   <label class="f">Направление<select name="dir">${DIRS.map(d=>`<option value="${d.id}" ${d.id===d0.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
-  <label class="f">Что сделать<input name="title" required maxlength="200"></label>
+  <label class="f">Что сделать<input name="title" required maxlength="200" value="${esc(pre.title||"")}"></label>
   <div class="row"><label class="f">Исполнитель<select name="assignee">${userOptions('')}</select></label><label class="f">Срок<input name="due" type="date"></label></div>
-  <label class="f">Объект<input name="object" placeholder="Станция, депо, участок эстакады"></label>
-  <label class="f">Описание<textarea name="desc" rows="3"></textarea></label>
+  <label class="f">Объект<input name="object" placeholder="Станция, депо, участок эстакады" value="${esc(pre.object||"")}"></label>
+  <label class="f">Описание<textarea name="desc" rows="3">${esc(pre.desc||"")}</textarea></label>
   <div class="mut small">Исполнитель получит уведомление. Комментарии, документы и фото к заданию сможет добавлять только он.</div>
   <div class="err" id="err"></div>
   <div class="acts"><button type="button" data-act="close">Отмена</button><button class="pri">Поставить задание</button></div>`;
   $('#frm [data-act=close]').onclick=()=>$('#dlg').close();
   $('#frm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
-    try{await post('/api/works',{action:'add',id:nid,dir:g('dir'),title:g('title'),assignee:g('assignee')||null,due:g('due'),object:g('object'),desc:g('desc')});$('#dlg').close();toast('Задание поставлено');renderChrome();partial()}catch(x){$('#err').textContent=errText(x)}};
+    try{await post('/api/works',{action:'add',id:nid,dir:g('dir'),title:g('title'),assignee:g('assignee')||null,due:g('due'),object:g('object'),desc:g('desc')});$('#dlg').close();toast('Задание поставлено');renderChrome();partial();if(after)after(nid)}catch(x){$('#err').textContent=errText(x)}};
   showDlg();
 }
 function openEdit(w){
